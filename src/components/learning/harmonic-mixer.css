@@ -1,0 +1,252 @@
+.harmonic-mixer {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+  color: #302d43;
+}
+.hm-header,
+.hm-footer,
+.hm-selects,
+.hm-toggles,
+.hm-audio,
+.hm-spectrum-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.8rem;
+}
+.hm-header,
+.hm-footer,
+.hm-spectrum-heading {
+  justify-content: space-between;
+}
+.hm-header h3 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+.hm-header p,
+.hm-reading p,
+.hm-note {
+  margin: 0.2rem 0 0;
+  line-height: 1.5;
+}
+.hm-header p {
+  max-width: 49ch;
+  color: #56526a;
+}
+.hm-selects {
+  align-items: flex-end;
+}
+.hm-selects label,
+.hm-slider,
+.hm-channel-label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.hm-selects label,
+.hm-slider > span {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.hm-selects select {
+  max-width: 100%;
+  background: white;
+  color: inherit;
+  border: 1px solid #d6d1e1;
+  border-radius: 0.36rem;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+}
+.hm-spectrum {
+  background: #252737;
+  color: #f5f3ff;
+  padding: 0.85rem 0.85rem 0.45rem;
+  border-radius: 0.5rem;
+}
+.hm-spectrum-heading {
+  margin-bottom: 0.55rem;
+  font-size: 0.91rem;
+}
+.hm-spectrum-heading span,
+.hm-axis,
+.hm-tick {
+  color: #ced1e4;
+  font: 0.76rem / 1.3 var(--mono, monospace);
+}
+.hm-bands {
+  display: grid;
+  grid-template-columns: minmax(2.3rem, auto) repeat(7, minmax(0, 1fr));
+  padding: 0.2rem 0;
+}
+.hm-axis {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: end;
+  height: 4.8rem;
+  padding-right: 0.45rem;
+  line-height: 1;
+}
+.harmonic-mixer .hm-band {
+  display: grid;
+  grid-template-rows: 4.8rem auto;
+  align-items: end;
+  justify-items: stretch;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.15rem;
+  background: transparent;
+  color: #80dcca;
+  cursor: pointer;
+}
+.harmonic-mixer .hm-band:hover,
+.harmonic-mixer .hm-band:focus-visible {
+  background: #34374d;
+}
+.harmonic-mixer .hm-band[aria-pressed='true'] {
+  background: #3c3752;
+  color: #d0b8ff;
+}
+.hm-band:focus-visible {
+  outline: 2px solid #dde3ff;
+  outline-offset: 1px;
+}
+.hm-band[aria-pressed='true'] .hm-tick {
+  color: #f0e7ff;
+  font-weight: bold;
+}
+.hm-track {
+  height: 100%;
+  position: relative;
+  border-block: 1px solid #525669;
+  background: linear-gradient(transparent 49%, #42465c 49%, #42465c 50%, transparent 50%);
+}
+.hm-line {
+  height: var(--hm-height);
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: currentColor;
+}
+.hm-line::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.hm-tick {
+  line-height: 1.6;
+}
+.hm-channel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.2rem;
+  align-items: center;
+}
+.hm-channel-label strong {
+  font-size: 0.95rem;
+}
+.hm-channel-label span,
+.hm-slider output {
+  color: #62567e;
+  font: 0.83rem var(--mono, monospace);
+}
+.hm-slider {
+  flex: 1 1 9.5rem;
+}
+.hm-slider > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+.hm-slider input {
+  width: 100%;
+  accent-color: #7859b8;
+  margin: 0.15rem 0;
+}
+.hm-reading {
+  padding: 0.45rem 0.7rem 0.55rem;
+  background: #f3f1f8;
+  border-left: 3px solid #9272c4;
+}
+.hm-reading p,
+.hm-note {
+  font-size: 0.86rem;
+}
+.hm-reading strong {
+  margin-right: 0.4rem;
+}
+.hm-note {
+  color: #56526a;
+}
+.hm-footer {
+  gap: 0.65rem;
+}
+.hm-audio,
+.hm-toggles {
+  gap: 0.3rem;
+}
+.harmonic-mixer .hm-toggles button,
+.harmonic-mixer .hm-audio button,
+.harmonic-mixer .hm-open {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: #fff;
+  border: 1px solid #d9d4e4;
+  color: #443857;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.36rem;
+  font-family: inherit;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  font-weight: 600;
+  cursor: pointer;
+}
+.harmonic-mixer .hm-open,
+.hm-toggles button[aria-pressed='true'],
+.hm-audio button[aria-pressed='true'] {
+  border-color: #bba7d8;
+  background: #f0eafa;
+  color: #51377a;
+}
+.hm-audio button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.harmonic-mixer .lesson-chart {
+  margin: 0;
+}
+@media (max-width: 550px) {
+  .hm-bands {
+    grid-template-columns: 2rem repeat(7, minmax(0, 1fr));
+  }
+  .hm-spectrum {
+    padding-inline: 0.45rem;
+  }
+  .hm-selects {
+    gap: 0.5rem;
+  }
+  .hm-channel-label,
+  .hm-toggles {
+    flex: 1 0 100%;
+  }
+  .hm-channel-label {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+  }
+  .hm-slider {
+    flex-basis: 7rem;
+  }
+}

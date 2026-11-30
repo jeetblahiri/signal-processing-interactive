@@ -1,0 +1,230 @@
+.fourier-nav,
+.fourier-starters,
+.fourier-axis,
+.fourier-reference,
+.fourier-probe-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fourier-nav {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px;
+  background: #f1eff6;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+}
+.fourier-nav button {
+  font-family: inherit;
+  font-size: 0.89rem;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 7px 12px;
+  border-radius: 6px;
+  color: #5e586b;
+}
+.fourier-nav button[aria-pressed='true'] {
+  color: #fff;
+  background: #443757;
+}
+.fourier-pane,
+.fourier-comparison {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.fourier-pane > *,
+.fourier-comparison > * {
+  min-width: 0;
+}
+.fourier-pane > p {
+  margin: 0;
+  line-height: 1.5;
+}
+.fourier-starters .button,
+.fourier-reference .button {
+  font-weight: 600;
+  color: #614693;
+}
+.fourier-reference,
+.fourier-axis {
+  justify-content: flex-start;
+}
+.fourier-reference span,
+.fourier-axis span {
+  font-size: 0.84rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.fourier-reference .text-btn {
+  font-size: 0.8rem;
+}
+.fourier-axis label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+.fourier-axis select {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 5px;
+  padding: 5px 8px;
+  font: inherit;
+}
+.fourier-readout {
+  display: grid;
+  grid-template-columns: minmax(84px, 118px) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 11px 13px;
+  background: #f8f7fa;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+.fourier-vectors {
+  display: block;
+  width: 100%;
+  border-radius: 7px;
+  background: #202332;
+}
+.fourier-vectors text {
+  fill: #d6d7e6;
+  font: 10px var(--mono);
+}
+.fourier-probe-title h4 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.fourier-probe-title strong {
+  color: #645091;
+  font: 600 0.83rem var(--mono);
+}
+.fourier-probe-body {
+  min-width: 0;
+}
+.fourier-probe-body input {
+  width: 100%;
+  accent-color: var(--purple);
+  margin: 9px 0;
+  display: block;
+}
+.fourier-probe-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.fourier-probe-body th {
+  color: #615a6d;
+  font-weight: 550;
+}
+.fourier-probe-body td {
+  font: 500 0.79rem/1.35 var(--mono);
+  overflow-wrap: anywhere;
+}
+.fourier-probe-body th,
+.fourier-probe-body td {
+  text-align: left;
+  padding: 3px 7px 3px 0;
+}
+.fourier-probe-body thead {
+  border-bottom: 1px solid var(--line);
+}
+.fourier-probe-body p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+@media (max-width: 620px) {
+  .fourier-nav button {
+    padding: 6px 7px;
+    font-size: 0.82rem;
+  }
+  .fourier-readout {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 6px 11px;
+  }
+  .fourier-vectors {
+    width: 76px;
+    grid-row: 1 / 3;
+  }
+  .fourier-probe-body {
+    display: contents;
+  }
+  .fourier-probe-title,
+  .fourier-probe-body input {
+    grid-column: 2;
+  }
+  .fourier-probe-body table,
+  .fourier-probe-body p {
+    grid-column: 1/-1;
+  }
+  .fourier-probe-body table,
+  .fourier-probe-body tbody {
+    display: block;
+  }
+  .fourier-probe-body thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(100%);
+  }
+  .fourier-probe-body tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px 7px;
+    border-top: 1px solid var(--line);
+    padding: 6px 0;
+  }
+  .fourier-probe-body th,
+  .fourier-probe-body td {
+    padding: 2px 0;
+  }
+  .fourier-probe-body td::before {
+    content: attr(data-label) ' ';
+    font-family: var(--sans, sans-serif);
+    color: var(--muted);
+  }
+  .fourier-probe-body tbody td:first-of-type {
+    text-align: right;
+  }
+}
+.fourier-guide {
+  margin: 0 0 12px;
+  color: var(--ink);
+  border-top: 1px solid var(--line);
+  padding-top: 9px;
+  font-size: 0.88rem;
+}
+.fourier-guide summary {
+  cursor: pointer;
+  color: #655385;
+  font-weight: 600;
+}
+.fourier-guide ul {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+}
+.fourier-guide li {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 5px 0;
+}
+.fourier-guide li button {
+  justify-self: start;
+  text-align: left;
+}
+.fourier-guide li button[aria-current='page'] {
+  color: var(--ink);
+}
+.fourier-guide li span {
+  color: var(--muted);
+  line-height: 1.45;
+}

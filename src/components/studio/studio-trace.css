@@ -1,0 +1,172 @@
+.st-trace {
+  display: grid;
+  gap: 14px;
+  color: var(--ink, #252637);
+  min-width: 0;
+}
+.st-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.st-top h3 {
+  margin: 0;
+  font-size: 1.04rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.st-top p,
+.st-steps p,
+.st-hint,
+.st-error {
+  margin: 3px 0;
+  color: var(--muted, #646677);
+  font-size: 0.87rem;
+  line-height: 1.45;
+}
+.st-top label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.st-top input {
+  width: 108px;
+  padding: 5px 8px;
+  border: 1px solid var(--line, #dddfe7);
+  border-radius: 6px;
+  font: inherit;
+  font-family: var(--mono, monospace);
+}
+.st-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border: 1px solid #e0d7f4;
+  border-radius: 8px;
+  background: #f5f1ff;
+}
+.st-result span {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.st-result strong,
+.st-read,
+.st-step-head code,
+.st-equation code,
+.st-table-scroll td {
+  font-family: var(--mono, monospace);
+}
+.st-result strong {
+  color: #5934a1;
+  font-size: 1rem;
+}
+.st-steps {
+  list-style: none;
+  display: grid;
+  gap: 11px;
+  padding: 0;
+  margin: 0;
+}
+.st-steps > li {
+  border: 1px solid var(--line, #dddfe7);
+  border-radius: 8px;
+  min-width: 0;
+  padding: 11px 13px;
+}
+.st-step-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px 9px;
+  flex-wrap: wrap;
+  margin: 0 0 5px;
+}
+.st-step-head strong {
+  font-size: 0.91rem;
+}
+.st-op {
+  color: #604298;
+  font-size: 0.79rem;
+  font-weight: 650;
+}
+.st-step-head code {
+  margin-left: auto;
+  font-size: 0.86rem;
+}
+.st-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+  margin: 7px 0;
+}
+.st-inputs > div {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.st-inputs > div > span:first-child,
+.st-term-count {
+  font-size: 0.8rem;
+  color: var(--muted, #646677);
+}
+.st-read {
+  font-size: 0.82rem;
+}
+.st-inputs button,
+.st-term-link {
+  color: var(--purple, #6743c4);
+  font-size: 0.78rem;
+  padding: 2px;
+  border: 0;
+  background: none;
+}
+.st-inputs button:hover,
+.st-term-link:hover {
+  text-decoration: underline;
+}
+.st-equation {
+  margin-top: 7px;
+  font-size: 0.8rem;
+}
+.st-equation summary {
+  cursor: pointer;
+  color: var(--muted, #646677);
+}
+.st-equation code {
+  display: block;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  max-height: 120px;
+  margin: 5px 0 0;
+  font-size: 0.8rem;
+}
+.st-trace .st-error {
+  color: #973d31;
+}
+.st-table-scroll {
+  overflow-x: auto;
+  margin: 6px 0;
+}
+.st-table-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.st-table-scroll th,
+.st-table-scroll td {
+  text-align: left;
+  vertical-align: top;
+  padding: 4px 7px;
+  border-bottom: 1px solid #e8e6ef;
+  font-size: 0.8rem;
+}
+.st-trace :focus-visible {
+  outline: 2px solid #986edb;
+  outline-offset: 2px;
+}

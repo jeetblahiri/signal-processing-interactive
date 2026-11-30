@@ -1,0 +1,7 @@
+.lesson-chart .lc-responsive-plot text {
+  font-size: 12px;
+}
+.lesson-chart .lc-responsive-plot[role='slider'] {
+  cursor: crosshair;
+  touch-action: pan-y;
+}

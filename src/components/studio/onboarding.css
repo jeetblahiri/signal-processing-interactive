@@ -1,0 +1,263 @@
+/* First-run welcome, course progress chip, theory links and the Studio tour. */
+.welcome {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 22px;
+  padding: 20px 52px 20px 22px;
+  margin: 0 0 16px;
+  background:
+    radial-gradient(circle at 92% 0%, #e9defd 0, transparent 40%),
+    linear-gradient(120deg, #ffffff 30%, #f6f2fe 100%);
+  border-color: #e0d6f5;
+}
+.welcome .eyebrow {
+  color: var(--purple);
+}
+.welcome h2 {
+  margin: 5px 0 6px;
+  font-size: 1.22rem;
+  letter-spacing: -0.5px;
+  line-height: 1.3;
+}
+.welcome-intro p {
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.6;
+}
+.welcome-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.welcome-steps li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+}
+.welcome-steps li span:last-child {
+  display: grid;
+  line-height: 1.3;
+}
+.welcome-steps small {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.welcome-step-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #fff;
+  border: 1px solid #e3dcf3;
+  color: var(--purple);
+  flex-shrink: 0;
+}
+.welcome-actions {
+  display: grid;
+  gap: 8px;
+}
+.welcome-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.welcome-close:hover {
+  background: #f0ebfb;
+  color: var(--purple);
+}
+
+.course-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 6px 10px 6px 8px;
+  border-radius: 999px;
+  border: 1px solid #ddd3f3;
+  background: #fff;
+  font-size: 0.8rem;
+  color: #4f4b66;
+  max-width: 100%;
+}
+.course-chip:hover {
+  border-color: #b9a1e8;
+  background: #faf7ff;
+}
+.course-chip > svg:first-child {
+  color: var(--purple);
+}
+.course-chip b {
+  font: 650 0.74rem var(--mono);
+  color: var(--purple);
+  background: var(--soft);
+  border-radius: 999px;
+  padding: 1px 7px;
+}
+.course-chip .course-chip-next {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #2f2c44;
+  font-weight: 600;
+}
+.course-chip .course-chip-meter {
+  width: 54px;
+  height: 5px;
+  border-radius: 999px;
+  background: #ece8f6;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.course-chip .course-chip-meter i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8b6ad8, #6743c4);
+  border-radius: inherit;
+}
+
+.instrument-bar .theory-link {
+  color: var(--purple);
+  background: var(--soft);
+}
+.instrument-bar .theory-link:hover {
+  background: #e6dcfa;
+}
+
+.help-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0 4px;
+}
+
+/* Tour */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+.tour-backdrop {
+  position: absolute;
+  inset: 0;
+}
+.tour-spot {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 3px #a083ea,
+    0 0 0 9999px #17142aa6;
+  pointer-events: none;
+  transition:
+    top 0.22s ease,
+    left 0.22s ease,
+    width 0.22s ease,
+    height 0.22s ease;
+}
+.tour-card {
+  position: fixed;
+  z-index: 2;
+  background: #fff;
+  border-radius: 14px;
+  padding: 14px 16px 14px;
+  box-shadow:
+    0 18px 50px #120f2a40,
+    0 2px 6px #120f2a1f;
+  outline: none;
+  animation: tour-in 0.18s ease-out;
+}
+@keyframes tour-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.tour-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--purple);
+}
+.tour-card h3 {
+  margin: 4px 0 6px;
+  font-size: 1.05rem;
+  letter-spacing: -0.3px;
+}
+.tour-card p {
+  font-size: 0.87rem;
+  line-height: 1.6;
+  color: #44425a;
+}
+.tour-dots {
+  display: flex;
+  gap: 5px;
+  margin: 12px 0 10px;
+}
+.tour-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #dcd6ea;
+}
+.tour-dots i.on {
+  width: 18px;
+  border-radius: 999px;
+  background: var(--purple);
+}
+.tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tour-actions > span {
+  display: inline-flex;
+  gap: 6px;
+}
+.tour-actions .button,
+.tour-actions .primary {
+  min-height: 33px;
+  padding: 7px 12px;
+}
+.tour-actions .text-btn {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+@media (max-width: 1100px) {
+  .welcome {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .welcome-steps {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .welcome {
+    grid-template-columns: 1fr;
+    padding: 16px 44px 16px 16px;
+    gap: 14px;
+  }
+  .welcome-actions {
+    grid-template-columns: 1fr;
+  }
+  .course-chip .course-chip-meter {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-spot,
+  .tour-card {
+    transition: none;
+    animation: none;
+  }
+}

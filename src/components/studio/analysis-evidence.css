@@ -1,0 +1,66 @@
+.ae-evidence {
+  display: grid;
+  gap: 0;
+  margin-top: 18px;
+  min-width: 0;
+  color: var(--ink, #252637);
+}
+.ae-evidence h3 {
+  margin: 0 0 2px;
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+}
+.ae-block {
+  padding: 11px 0;
+  border-top: 1px solid var(--line, #dddfe7);
+}
+.ae-block:first-of-type {
+  border-top: 0;
+}
+.ae-block h4 {
+  margin: 0 0 5px;
+  font-size: 0.89rem;
+  font-weight: 650;
+}
+.ae-block p,
+.ae-pair span {
+  margin: 3px 0;
+  color: var(--muted, #646677);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.ae-block code {
+  font-family: var(--mono, monospace);
+  font-size: 0.81rem;
+  overflow-wrap: anywhere;
+  color: var(--ink, #252637);
+}
+.ae-pairs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 9px;
+  margin: 7px 0;
+}
+.ae-pair {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  background: #f7f6fb;
+  border: 1px solid #e7e4ef;
+  border-radius: 7px;
+  padding: 7px 9px;
+}
+.ae-pair strong {
+  color: var(--purple, #6743c4);
+  font-size: 0.77rem;
+}
+.ae-pair span {
+  font-size: 0.76rem;
+  margin: 0;
+}
+.ae-formula {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}

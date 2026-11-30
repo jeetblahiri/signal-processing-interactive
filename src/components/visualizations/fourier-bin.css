@@ -1,0 +1,188 @@
+.fb-studio-actions,
+.fb-transport,
+.fb-control,
+.fb-transport > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+.fb-studio-actions {
+  justify-content: space-between;
+}
+.fourier-bin-inspector {
+  min-width: 0;
+  color: #393646;
+}
+.fourier-bin-inspector .fb-toggle {
+  border: 1px solid #d8cfdf;
+  border-radius: 0.4rem;
+  padding: 0.43rem 0.65rem;
+  background: white;
+  color: #644391;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fb-body {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+  min-width: 0;
+  padding: clamp(8px, 1.2vw, 15px);
+  background: #fbfafd;
+  border: 1px solid #ded8e8;
+  border-radius: 0.55rem;
+}
+.fb-body p,
+.lesson-stage .fb-body p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+.fb-control,
+.fb-transport {
+  justify-content: space-between;
+}
+.fb-transport label,
+.fb-control label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 8px;
+  flex: 1 1 145px;
+  font-size: 0.86rem;
+  font-weight: 550;
+  min-width: 0;
+}
+.fb-control span,
+.fb-transport label b,
+.fb-control label b {
+  font: 500 0.8rem/1.4 var(--mono, monospace);
+  color: #60546f;
+  overflow-wrap: anywhere;
+}
+.fb-body input[type='range'] {
+  width: 100%;
+  grid-column: 1/-1;
+  min-width: 0;
+  accent-color: #7856b0;
+}
+.fb-diagrams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.fb-diagrams figure {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  background: #242937;
+  border-radius: 0.4rem;
+  color: #f6f5fc;
+  overflow: hidden;
+}
+.fb-diagrams figcaption {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.5rem 0.55rem 0;
+}
+.fb-diagrams svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 200px;
+  min-width: 0;
+  align-self: center;
+}
+.fb-axes path {
+  stroke: #626779;
+  stroke-width: 0.9;
+  fill: none;
+}
+.fb-axes text {
+  fill: #c6c8d7;
+  font: 9px var(--mono, monospace);
+}
+.fb-circle {
+  fill: none;
+  stroke: #8f94a9;
+  stroke-dasharray: 2.5 3;
+}
+.fb-caption {
+  font: 0.75rem/1.45 var(--mono, monospace);
+  color: #d6dae6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 0.65rem;
+  padding: 0 0.55rem 0.55rem;
+}
+.fb-term {
+  color: #ffbd80;
+}
+.fb-total {
+  color: #b69bff;
+}
+.fb-values {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 0.45rem;
+}
+.fb-values > div {
+  display: grid;
+  align-content: start;
+  gap: 0.18rem;
+  border-left: 2px solid #a990d3;
+  padding-left: 0.55rem;
+  min-width: 0;
+}
+.fb-values span {
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.fb-values code,
+.fb-values small {
+  font-size: 0.81rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  color: #514a60;
+}
+.fb-transport > div {
+  gap: 3px;
+}
+.fb-transport button,
+.lesson-stage .fb-transport button:not([class]) {
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 1px solid #d6d0df;
+  color: #51495f;
+  border-radius: 0.35rem;
+  width: 30px;
+  height: 30px;
+  padding: 3px;
+  cursor: pointer;
+}
+.fb-transport button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.fb-normalization {
+  padding: 0.4rem 0.55rem;
+  background: #efeaf7;
+  border-radius: 0.3rem;
+}
+.fb-body .fb-foot,
+.lesson-stage .fb-body .fb-foot {
+  font-size: 0.78rem;
+  color: #686372;
+}
+@media (max-width: 430px) {
+  .fb-diagrams {
+    gap: 3px;
+  }
+  .fb-diagrams figcaption {
+    font-size: 0.8rem;
+  }
+}

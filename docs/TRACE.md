@@ -1,0 +1,17 @@
+# Trace a value
+
+Choose a Studio signal, then enter a time or an integer sample index. Pinning a point on the monitor updates the trace. Changes to the graph recalculate the selected value and its dependencies. A related input can be inspected at its effective coordinate, including a reflected, wrapped, decimated, or delayed coordinate.
+
+The trace validates the graph before reading it. The selected result and each displayed value come from the signal evaluator. For point operations, the tracer instruments the existing operator to capture its input reads. The center-difference operator samples both sides. Zero-inserting expansion has no input read between retained samples. A zero gain also short-circuits.
+
+Window operations display their stored ranges and the weighted samples in their numerical model. An accumulation uses integer indices and signed prefix differences. An integral uses midpoint-held cells with partial endpoint weights. A DT convolution lists input-index pairs that sum to the requested index. A CT convolution uses the two finite-convolution diagonals and their triangular box-overlap weights. Examples illustrate the contributions. Grouping products into sums and subtracting prefix sums can introduce floating-point rounding.
+
+The trace expands up to 24 distinct node-coordinate pairs. Repeated input reads retain their roles and appear once in the underlying path. For a numerical table, it displays up to six evenly spaced examples and the full count of geometrically contributing terms, including samples whose value is zero. Selecting a sampled input opens its own evaluation path.
+
+## Evidence for classification and measured quantities
+
+The Analysis area reports actual paired readings, any finite negative-time witness, and the energy estimator used for the selected interval. A parity test compares evaluations at +u and −u. Its residual is their difference for even symmetry, or their sum for odd symmetry. The numerical comparison tolerance is 10⁻⁸ times the largest finite magnitude among the pairs. Matching samples give finite evidence. Even and odd graph projections separately carry the guarantee supplied by their construction wherever the values are finite. Negative probes include reflections and can therefore lie outside the visible interval. A finite nonzero witness exceeding tolerance can disprove causality even when an unrelated sample overflows. A source support rule can establish causality independently of the window.
+
+Continuous energy uses the estimator named in the panel. Supported harmonic, two-tone and damped-tone cases use closed-form finite-interval integrals. Feature-bearing signals otherwise use two-point Gaussian quadrature split at the feature coordinates. The fallback uses the trapezoidal rule over 4,097 equally spaced points. The panel counts the energy evaluations performed by the selected method. The parity and support search augments the observation grid with feature coordinates in the window and features reflected into the window; these extra probes do not change the integration interval. Continuous mean power divides energy by the interval duration.
+
+Discrete energy sums the squares of all integer samples in the inclusive observation window. The divisor for discrete mean power is the number of those samples. RMS is the square root of mean power. A discrete window with no integer index has empty-sum energy zero and undefined mean power and RMS.

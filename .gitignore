@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+dist/
+*.tsbuildinfo
+.claude/
+work/
+*.zip
+Signal Studio.html
+.DS_Store

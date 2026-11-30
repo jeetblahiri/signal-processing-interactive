@@ -1,0 +1,64 @@
+.sample-import {
+  display: grid;
+  gap: 13px;
+}
+.sample-import > p,
+.sample-import h3 {
+  margin: 0;
+}
+.sample-import .si-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sample-import .si-file span {
+  color: var(--muted, #626679);
+  overflow-wrap: anywhere;
+}
+.sample-import .si-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+.sample-import label {
+  display: grid;
+  gap: 5px;
+}
+.sample-import textarea {
+  width: 100%;
+  font-family: ui-monospace, monospace;
+}
+.sample-import select,
+.sample-import .si-fields input {
+  min-width: 0;
+  width: 100%;
+}
+.sample-import .si-preview {
+  overflow: auto;
+  border: 1px solid #dcdce8;
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+.sample-import .si-preview h3 {
+  font-size: 15px;
+}
+.sample-import .si-preview p {
+  margin: 4px 0 7px;
+  color: var(--muted, #626679);
+}
+.sample-import .si-preview table {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  border-collapse: collapse;
+}
+.sample-import .si-preview th,
+.sample-import .si-preview td {
+  padding: 3px 4px;
+  border-bottom: 1px solid #eeeef3;
+}
+.sample-import .si-preview small {
+  display: block;
+  margin-top: 7px;
+  color: var(--muted, #626679);
+}
