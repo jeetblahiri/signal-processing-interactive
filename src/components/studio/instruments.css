@@ -245,6 +245,18 @@
 .examples-lead {
   margin-bottom: 15px;
 }
+.example-group + .example-group {
+  margin-top: 20px;
+}
+.example-group > h3 {
+  font-size: 0.95rem;
+  font-weight: 650;
+  margin: 0;
+}
+.example-group > p {
+  font-size: 0.84rem;
+  margin: 2px 0 10px;
+}
 .example-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -372,6 +384,14 @@
   font-size: 0.84rem;
   color: #594f64;
   margin: 5px 0 0 17px;
+}
+.example-guide .example-model {
+  font-size: 0.8rem;
+  color: #6a5f78;
+}
+.example-model strong {
+  font-weight: 620;
+  color: #514363;
 }
 .record-window {
   font-size: 0.8rem;

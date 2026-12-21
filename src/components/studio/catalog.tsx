@@ -12,6 +12,11 @@ export const catalog: { id: Generator; label: string; path: string }[] = [
   { id: 'triangle', label: 'Triangular', path: 'M2 25 H7 L20 5 L33 25 H39' },
   { id: 'gaussian', label: 'Gaussian', path: 'M2 25 C13 25 12 5 20 5 S28 25 39 25' },
   { id: 'chirp', label: 'Chirp', path: 'M2 16 Q10 -5 16 16 T25 16 T31 16 T36 16 T40 16' },
+  {
+    id: 'quadChirp',
+    label: 'Quadratic chirp',
+    path: 'M2 16 Q9 -7 15 16 T25 16 T31 16 T35 16 T38 16 T40 16',
+  },
   { id: 'piecewise', label: 'Piecewise', path: 'M2 24 H11 M12 17 L22 6 M24 22 H38' },
   { id: 'sequence', label: 'Sequence', path: 'M6 25 V15 M14 25 V6 M22 25 V12 M30 25 V19 M38 25 V9' },
   { id: 'constant', label: 'Constant', path: 'M2 12 H39' },

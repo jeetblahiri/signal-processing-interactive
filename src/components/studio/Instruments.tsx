@@ -78,7 +78,13 @@ export default function Instruments({
         ? Math.ceil(exp.view.xMin)
         : exp.view.xMin);
   const measure = monitor === 'time' && tool === 'measure' && Boolean(node);
-  const theoryId = studioTheoryLesson(monitor, monitor === 'time' ? tool : 'none', domain),
+  const theoryTool =
+    monitor === 'time'
+      ? tool
+      : monitor === 'frequency'
+        ? (config.frequency?.mode ?? 'spectrum')
+        : 'none';
+  const theoryId = studioTheoryLesson(monitor, theoryTool, domain),
     theoryTitle = lessons.find((l) => l.id === theoryId)?.title;
   function setCursor(which: 'a' | 'b', x: number) {
     if (!validCoordinate(x, domain)) return;
@@ -188,7 +194,9 @@ export default function Instruments({
           )}
         </div>
       </div>
-      {listening && node && <StudioListen key={domain + ':' + node.id} exp={exp} node={node} />}
+      {listening && node && (
+        <StudioListen key={domain + ':' + node.id} exp={exp} node={node} speed={example?.listenSpeed} />
+      )}
       {(monitor === 'time' || monitor === 'frequency') && example && (
         <details key={example.id} className="example-guide">
           <summary>
@@ -196,6 +204,11 @@ export default function Instruments({
             <span>{example.question}</span>
           </summary>
           <p>{example.action}</p>
+          {example.model && (
+            <p className="example-model">
+              <strong>How this model is built.</strong> {example.model}
+            </p>
+          )}
         </details>
       )}
       {monitor === 'time' ? (

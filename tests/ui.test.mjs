@@ -173,7 +173,7 @@ test('all course labs render their numerical experiments, and progress survives 
     assert.ok(d.querySelector('.experiment-name').textContent.includes('Reading a sinusoid'));
     assert.equal(aria('Amplitude value').value, '1.4');
     await click(button('Learning lab'));
-    assert.match(d.querySelector('.course-progress').textContent, /1 \/ 19/);
+    assert.match(d.querySelector('.course-progress').textContent, /1 \/ 20/);
     assert.deepEqual(s.errors, []);
   } finally {
     s.close();

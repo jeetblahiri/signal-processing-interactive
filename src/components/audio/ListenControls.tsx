@@ -53,7 +53,7 @@ export function PlaybackChoice({
       >
         {CT_SPEEDS.map((s) => (
           <option key={s} value={s}>
-            {s}× · 1 Hz sounds at {s} Hz
+            {s === 1 ? '1× · real time' : s + '× · 1 Hz sounds at ' + s + ' Hz'}
           </option>
         ))}
       </select>

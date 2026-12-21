@@ -62,6 +62,7 @@ export function validateGraph(nodes: SignalNode[]): void {
           'exponential',
           'gaussian',
           'chirp',
+          'quadChirp',
           'constant',
           'parabolic',
           'sinc',

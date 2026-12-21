@@ -66,6 +66,8 @@ export const symbolLabels: Record<string, string> = {
   impulse: 'The impulse response',
   boundary: 'The stability boundary',
   roc: 'The region of convergence',
+  window: 'The analysis window w[n] and the frame it covers',
+  spectrogram: 'The spectrogram |X(m, k)|',
 };
 
 /** Tags each lesson's experiment can show. Theory text may use only these. */
@@ -77,6 +79,7 @@ export const lessonSymbols: Record<string, readonly string[]> = {
   laplace: ['pole', 'roc', 'boundary', 'impulse'],
   ztransform: ['pole', 'roc', 'boundary', 'impulse'],
   equations: ['pole', 'impulse', 'boundary'],
+  stft: ['window', 'spectrogram'],
 };
 
 export type SinusoidFeatures = {

@@ -221,6 +221,22 @@ export const lessons: Lesson[] = [
       'Padding samples the same windowed spectrum at a finer set of frequencies.',
     ],
     [
+      'stft',
+      'Time–frequency analysis',
+      ['dft'],
+      'Read a spectrogram and choose a window length that resolves either fast events or close frequencies.',
+      'At fₛ = 1,000 Hz a 256-sample Hann window lasts 256 ms, and its bins are 3.9 Hz apart. A 32-sample window lasts 32 ms, with bins 31 Hz apart.',
+      'Find a window length that separates the two clicks, and another that separates the 150 Hz and 165 Hz tones. Explain why no single length does both.',
+      'What does halving the STFT window length do?',
+      [
+        'Halves the time spread and doubles the frequency spread',
+        'Sharpens both time and frequency',
+        'Changes only the hop between frames',
+      ],
+      0,
+      'The time spread is L/fₛ and the frequency spread is about fₛ/L, so their product stays fixed.',
+    ],
+    [
       'response',
       'Frequency response',
       ['ctft', 'dtft', 'systems'],

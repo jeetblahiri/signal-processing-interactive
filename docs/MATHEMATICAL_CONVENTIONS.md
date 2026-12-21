@@ -23,6 +23,7 @@ The variable q below denotes t or n. A denotes amplitude, c a center or onset, W
 | Triangular pulse | A max(1 − 2 abs(q − c)/W, 0). W is the full base width. |
 | Gaussian | A exp(−(q − c)²/(2σ²)) with σ > 0 |
 | Linear chirp | A sin(2π(fq + rq²/2) + φ). The instantaneous frequency in continuous time is f + rq. |
+| Quadratic chirp | A sin(2π(fq + kq³/3) + φ). The instantaneous frequency in continuous time is f + kq², so the sweep starts slowly and speeds up. k is in Hz/s² (CT) or cycles/sample³ (DT). With k = 0 it is a sine. |
 | Piecewise affine | Each row contributes m q + b on its half-open interval [start, end). Unspecified coordinates evaluate to zero. Intervals must be sorted and disjoint. |
 | Manual sequence | The first list entry is at the chosen integer start index. All indices outside the list evaluate to zero. |
 
@@ -118,11 +119,22 @@ CT two-tone energy uses the finite-interval product-to-sum integral. CT damped-s
 
 Lab frequencies of a few hertz are below the range of hearing, so playback maps signal coordinates onto audio time. The mapping is pure and lives in `src/lib/audio/render.ts`.
 
-- **Continuous time.** A clip plays at a speed factor S of 55, 110 or 220 (default 110). Audio sample k evaluates x(t₀ + k·S/16,000) for k = 0 … 23,999, so 1.5 s of audio covers 1.5·S seconds of signal. Playback starts at the left edge of the view, t₀ = xMin, and continues past its right edge. A component at f Hz sounds at S·|f| Hz: at 110×, 1 Hz sounds at 110 Hz.
+- **Continuous time.** A clip plays at a speed factor S of 1, 10, 55, 110 or 220 (default 110; the real-world examples start at 1×, real time, or 10× for EEG). Audio sample k evaluates x(t₀ + k·S/16,000) for k = 0 … 23,999, so 1.5 s of audio covers 1.5·S seconds of signal. Playback starts at the left edge of the view, t₀ = xMin, and continues past its right edge. A component at f Hz sounds at S·|f| Hz: at 110×, 1 Hz sounds at 110 Hz.
 - **Discrete time.** One sequence sample becomes one audio sample at 4,000, 8,000 or 16,000 samples/s (default 8,000), starting at n₀ = ceil(xMin). A normalized frequency ν cycles/sample sounds at |ν − round(ν)| times the rate, so 0.25 cycles/sample sounds at 2,000 Hz at the default rate.
 - **Level.** Each clip has its mean over the clip removed, because speakers cannot reproduce a constant offset. Clips that play together for an A/B comparison share one gain, which brings the larger peak to 0.5 (−6 dBFS), so a quieter output still sounds quieter. Each clip then gets a 10 ms raised-cosine fade at both ends. The output stage applies the volume (0–1) and a tanh soft clip above |x| = 0.8, which only acts when the volume is near full. A clip whose peak falls to 10⁻¹² of its scale is reported as constant rather than played. An undefined or unbounded sample stops playback with a message.
 - **Sampling.** The sampling lab scales both the input and the sample rate by S, so a 7 Hz input sampled at 8 samples/s sounds at 770 Hz and its 1 Hz alias at 110 Hz. The reconstruction clip uses the selected method on the captured samples.
 - **Equations.** The equations lab plays the zero-state response to a listening input: the driving input, a band-limited sawtooth with a 110 Hz audible fundamental, or seeded white noise. Continuous systems use the lab's fixed-step fourth-order Runge–Kutta solver with one step per audio sample. Discrete systems run the recurrence in blocks of 4,096 samples that carry the state across block boundaries. A system that is not BIBO stable has no output clip.
+
+## Short-time Fourier transform
+
+The Studio spectrogram and the time–frequency lesson share `src/lib/transforms/stft.ts`.
+
+- **Windows.** Symmetric generalized cosines of length L: w[n] = a₀ − a₁cos(2πn/(L−1)) + a₂cos(4πn/(L−1)) for n = 0 … L−1, with (a₀, a₁, a₂) = (1, 0, 0) rectangular, (0.5, 0.5, 0) Hann, (0.54, 0.46, 0) Hamming and (0.42, 0.5, 0.08) Blackman. L < 3 always uses rectangular weights.
+- **Frames.** Frame m starts at sample mH, where the hop is H = max(1, floor(L(1 − overlap))). If the last full frame stops short of the record's end, one more frame ending on the last sample is added. Frame time is the frame's centre, start + (L − 1)/(2·rate).
+- **Amplitude.** Each frame is zero-padded to N ≥ L points and transformed with the negative-exponent FFT. Bin k shows 2|X[k]|/Σw (|X[k]|/Σw at DC and Nyquist), so a steady tone of amplitude A reads A at its bin whatever the window. Zero-padding interpolates the picture and does not improve resolution.
+- **Dynamic range.** The dB colour scale runs from the largest cell down by the chosen range (40–120 dB), never below −120 dB re 1.
+- **Window figures.** Coherent gain Σw/L, equivalent noise bandwidth L·Σw²/(Σw)² bins, the first null and the highest side lobe are measured numerically from a 64×-padded window spectrum. Bins are fₛ/L. The time spread is the frame duration L/fₛ, and two equal tones merge when they are closer than about the first-null distance, so the product of time spread and bandwidth is fixed by the window's shape.
+- **Lesson signals.** The time–frequency lesson samples 2 s at 1,000 Hz with seeded noise 60 dB below the signal, so dynamic range has something to reveal, and pads every frame to 1,024 points. The chirp verdict names the window length at which the sweep within one frame, ḟ·L/fₛ, equals the main-lobe width k·fₛ/L: L = fₛ√(k/ḟ).
 
 ## Phase, group delay and linked coordinates
 

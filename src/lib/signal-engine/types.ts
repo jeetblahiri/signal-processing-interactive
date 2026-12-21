@@ -11,6 +11,7 @@ export type Generator =
   | 'triangle'
   | 'gaussian'
   | 'chirp'
+  | 'quadChirp'
   | 'piecewise'
   | 'sequence'
   | 'constant'

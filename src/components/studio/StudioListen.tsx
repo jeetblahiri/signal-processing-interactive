@@ -12,11 +12,20 @@ function firstInput(node: SignalNode): string | null {
 }
 
 /** Hear the selected signal, or compare it with a second signal from the rack. */
-export default function StudioListen({ exp, node }: { exp: Experiment; node: SignalNode }) {
+export default function StudioListen({
+  exp,
+  node,
+  speed: initialSpeed = DEFAULT_SPEED,
+}: {
+  exp: Experiment;
+  node: SignalNode;
+  /** Starting playback speed; an example can ask for real time. */
+  speed?: number;
+}) {
   const domain = exp.domain;
   const nodes = exp.nodes.filter((n) => n.domain === domain);
   const [compare, setCompare] = useState<string>(() => firstInput(node) ?? '');
-  const [speed, setSpeed] = useState<number>(DEFAULT_SPEED),
+  const [speed, setSpeed] = useState<number>(initialSpeed),
     [rate, setRate] = useState<number>(DEFAULT_DT_RATE);
   const other = nodes.find((n) => n.id === compare && n.id !== node.id);
   const mapping = studioMapping(domain, exp.view, { speed, rate });

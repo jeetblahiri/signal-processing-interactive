@@ -112,6 +112,14 @@ Compare finite DFT bins with the DTFT and observe the effect of record length an
 
 **Expected reasoning.** Padding samples the same windowed spectrum at a finer set of frequencies.
 
+### Time–frequency analysis
+
+Read a spectrogram and choose a window length that resolves either fast events or close frequencies. Explain why the frame duration L/fₛ and the frequency spread fₛ/L cannot both shrink, and how window shape and dynamic range change what a spectrogram shows.
+
+**Knowledge check.** What does halving the STFT window length do?
+
+**Expected reasoning.** The time spread is L/fₛ and the frequency spread is about fₛ/L, so halving L halves one and doubles the other.
+
 ### Frequency response
 
 Predict gain and phase of a sinusoidal steady-state response.

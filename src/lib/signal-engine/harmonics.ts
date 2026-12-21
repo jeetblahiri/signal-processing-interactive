@@ -15,7 +15,7 @@ export function describeHarmonic(nodes: SignalNode[], id: string): Harmonic | un
       if (
         e.generator !== 'sine' &&
         e.generator !== 'cosine' &&
-        !(e.generator === 'chirp' && e.params.rate === 0)
+        !((e.generator === 'chirp' || e.generator === 'quadChirp') && e.params.rate === 0)
       )
         return;
       const p = e.params as Record<string, number>;

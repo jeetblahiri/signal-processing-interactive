@@ -5,8 +5,18 @@ import { Download } from 'lucide-react';
 import { LessonChart } from '../learning/LessonChart';
 import FourierBinInspector from '../visualizations/FourierBinInspector';
 import { CursorLink, useLinkedCursor } from '../visualizations/LinkedCursor';
+import { useFocusedSymbol } from '../learning/SymbolFocus';
+import { symbolLabels } from '../../lib/curriculum/symbols';
 import { nearestBin } from '../visualizations/viewport';
 import { windowedBinRecord } from '../../lib/transforms/fourier-bin';
+import {
+  DYNAMIC_RANGES,
+  OVERLAPS,
+  STFT_WINDOWS,
+  windowLabels,
+  type DynamicRange,
+  type Overlap,
+} from '../../lib/transforms/stft';
 import type { Experiment, SignalNode } from '../../lib/signal-engine/types';
 import {
   amplitudeSpectrum,
@@ -16,6 +26,7 @@ import {
   framePlot,
   frameSpan,
   frequencyRecord,
+  heatmapBins,
   heatmapRaster,
   localSpectralPeaks,
   nearestFrame,
@@ -43,6 +54,8 @@ type Props = {
 };
 type Panels = { record: FrequencyRecord; settings: FrequencySettings; name: string };
 const number = (v: number) => (v === -Infinity ? '−∞' : Number(v.toPrecision(6)).toString());
+/** Axis ticks and the colour key use three significant figures; readouts keep six. */
+const tick = (v: number) => (v === -Infinity ? '−∞' : Number(v.toPrecision(3)).toString());
 const readableAmplitude = (a: number, scale: AmplitudeScale) =>
   number(displayAmplitude(a, scale)) + (scale === 'db' ? ' dB' : '');
 const freqUnit = (record: FrequencyRecord) => (record.domain === 'ct' ? 'Hz' : 'cycles/sample');
@@ -247,7 +260,13 @@ function Spectrum({ record, settings, name }: Panels) {
   );
 }
 
-function Heatmap({
+export type HeatmapOverlay = {
+  /** True frequency tracks as (time, frequency) points. */
+  tracks: { x: number; y: number }[][];
+  /** Times of impulsive events. */
+  events: number[];
+};
+export function Heatmap({
   map,
   scale,
   unit,
@@ -255,6 +274,12 @@ function Heatmap({
   frame,
   bin,
   onProbe,
+  range = 80,
+  overlay,
+  title = 'Short-time amplitude spectrum',
+  symbols,
+  band,
+  span,
 }: {
   map: TimeFrequencyMap;
   scale: AmplitudeScale;
@@ -263,9 +288,25 @@ function Heatmap({
   frame: number;
   bin: number;
   onProbe: (f: number, b: number) => void;
+  /** dB shown below the strongest cell. */
+  range?: number;
+  overlay?: HeatmapOverlay | null;
+  title?: string;
+  /** Equation symbols this heatmap shows; pointing at one in the theory outlines it. */
+  symbols?: readonly string[];
+  /** Frequency span to draw, in the record's frequency unit; the whole spectrum when omitted. */
+  band?: readonly [number, number] | null;
+  /** Time span of the horizontal axis; the first to last frame centre when omitted. */
+  span?: readonly [number, number];
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
-  const raster = useMemo(() => heatmapRaster(map, scale), [map, scale]);
+  const focused = useFocusedSymbol(symbols);
+  const [lo, hi] = heatmapBins(map, band ?? undefined);
+  const [s0, s1] = span ?? [NaN, NaN];
+  const raster = useMemo(
+    () => heatmapRaster(map, scale, range, [lo, hi], Number.isNaN(s0) ? undefined : [s0, s1]),
+    [map, scale, range, lo, hi, s0, s1],
+  );
   useEffect(() => {
     const el = canvas.current;
     if (!el || typeof CanvasRenderingContext2D === 'undefined') return;
@@ -275,16 +316,18 @@ function Heatmap({
     image.data.set(raster.pixels);
     context.putImageData(image, 0, 0);
   }, [raster]);
-  const first = map.frames[0].center,
-    last = map.frames.at(-1)!.center,
-    n = map.frames[0].amplitudes.length;
+  const [first, last] = span ?? [map.frames[0].center, map.frames.at(-1)!.center],
+    n = hi - lo + 1,
+    bs = map.binSpacing;
+  // Vertical position in percent of the raster for a (fractional) bin index.
+  const binTop = (k: number) => 100 * (1 - (k - lo + 0.5) / n);
   const capture = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     const x = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)),
       y = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
     onProbe(
       nearestFrame(map.frames, first + x * (last - first)),
-      Math.min(n - 1, Math.floor((1 - y) * n)),
+      lo + Math.min(n - 1, Math.floor((1 - y) * n)),
     );
   };
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -292,12 +335,12 @@ function Heatmap({
     e.preventDefault();
     const f = frame + (e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0),
       b = bin + (e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0);
-    onProbe(Math.min(map.frames.length - 1, Math.max(0, f)), Math.min(n - 1, Math.max(0, b)));
+    onProbe(Math.min(map.frames.length - 1, Math.max(0, f)), Math.min(hi, Math.max(lo, b)));
   };
-  const coords = map.frames.length === 1 ? [first] : [first, (last + first) / 2, last];
+  const coords = map.frames.length === 1 && !span ? [first] : [first, (last + first) / 2, last];
   const time = useLinkedCursor('time'),
     freq = useLinkedCursor('frequency');
-  const top = (n - 1) * map.binSpacing;
+
   const hover = (e: PointerEvent<HTMLDivElement>) => {
     if (e.buttons) return capture(e);
     const box = e.currentTarget.getBoundingClientRect();
@@ -305,7 +348,7 @@ function Heatmap({
     const x = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)),
       y = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
     time?.set(first + x * (last - first));
-    freq?.set((1 - y) * n * map.binSpacing - map.binSpacing / 2);
+    freq?.set((lo + (1 - y) * n) * bs - bs / 2);
   };
   const leave = () => {
     time?.set(null);
@@ -316,18 +359,24 @@ function Heatmap({
       ? (100 * (time.value - first)) / (last - first)
       : null;
   const hoverTop =
-    freq?.value != null && freq.value >= 0 && freq.value <= top
-      ? 100 * (1 - (freq.value / map.binSpacing + 0.5) / n)
+    freq?.value != null && freq.value >= lo * bs && freq.value <= hi * bs
+      ? binTop(freq.value / bs)
       : null;
+  // Overlay coordinates in percent of the raster: frame centres across, bin centres up.
+  const ox = (t: number) => (last === first ? 50 : (100 * (t - first)) / (last - first));
+  const oy = (f: number) => binTop(f / bs);
   return (
-    <figure className="sf-heat">
-      <figcaption>Short-time amplitude spectrum</figcaption>
+    <figure className={'sf-heat' + (focused ? ' is-focused' : '')}>
+      <figcaption>
+        {title}
+        {focused && <span className="lc-focus">{symbolLabels[focused]}</span>}
+      </figcaption>
       <div className="sf-chartunit">Frequency ({unit})</div>
       <div className="sf-raster-row">
         <div className="sf-yaxis">
-          <span>{number((n - 1) * map.binSpacing)}</span>
-          {n > 2 && <span>{number(((n - 1) * map.binSpacing) / 2)}</span>}
-          {n > 1 && <span>0</span>}
+          <span>{tick(hi * bs)}</span>
+          {n > 2 && <span>{tick(((lo + hi) * bs) / 2)}</span>}
+          {n > 1 && <span>{tick(lo * bs)}</span>}
         </div>
         <div
           className="sf-raster"
@@ -354,24 +403,42 @@ function Heatmap({
                 '%',
             }}
           />
-          <i className="sf-horizontal" style={{ top: 100 * (1 - (bin + 0.5) / n) + '%' }} />
+          {bin >= lo && bin <= hi && <i className="sf-horizontal" style={{ top: binTop(bin) + '%' }} />}
           {hoverLeft !== null && (
             <i className="sf-vertical sf-hover" style={{ left: hoverLeft + '%' }} />
           )}
           {hoverTop !== null && <i className="sf-horizontal sf-hover" style={{ top: hoverTop + '%' }} />}
+          {overlay && (
+            <svg
+              className="sf-overlay"
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              {overlay.tracks.map((track, i) => (
+                <polyline
+                  key={'t' + i}
+                  points={track.map((p) => ox(p.x).toFixed(2) + ',' + oy(p.y).toFixed(2)).join(' ')}
+                />
+              ))}
+              {overlay.events.map((t, i) => (
+                <line key={'e' + i} x1={ox(t)} x2={ox(t)} y1={0} y2={100} />
+              ))}
+            </svg>
+          )}
         </div>
       </div>
       <div className={'sf-xaxis' + (coords.length === 1 ? ' sf-single' : '')}>
         {coords.map((v, i) => (
-          <span key={i}>{number(v)}</span>
+          <span key={i}>{tick(v)}</span>
         ))}
       </div>
       <div className="sf-axis-title">{ct ? 'Frame center t (s)' : 'Frame center n (samples)'}</div>
       <div className="sf-color-key">
-        <span>{number(raster.low)}</span>
+        <span>{tick(raster.low)}</span>
         <i />
         <span>
-          {number(raster.high)} {scale === 'db' ? 'dB re 1' : 'amplitude'}
+          {tick(raster.high)} {scale === 'db' ? 'dB re 1' : 'amplitude'}
         </span>
       </div>
     </figure>
@@ -380,8 +447,11 @@ function Heatmap({
 
 function Spectrogram({ record, settings, name }: Panels) {
   const result = useMemo(
-    () => attempt(() => spectrogram(record, settings.window, settings.frameLength)),
-    [record, settings.window, settings.frameLength],
+    () =>
+      attempt(() =>
+        spectrogram(record, settings.window, settings.frameLength, settings.overlap ?? 0.75),
+      ),
+    [record, settings.window, settings.frameLength, settings.overlap],
   );
   const [selection, setSelection] = useState({ frame: 0, bin: null as number | null });
   if (!result.data) return <p role="status">{result.error}</p>;
@@ -423,6 +493,7 @@ function Spectrogram({ record, settings, name }: Panels) {
         frame={frame}
         bin={bin}
         onProbe={(f, b) => setSelection({ frame: f, bin: b })}
+        range={settings.range ?? 80}
       />
       <dl className="sf-metrics">
         <div>
@@ -483,9 +554,11 @@ function Spectrogram({ record, settings, name }: Panels) {
         locate transients more precisely and broaden frequency bins. The last frame aligns with the end
         of the record. The heatmap retains maxima when multiple cells share a pixel.{' '}
         {map.window !== settings.window ? 'This short frame uses rectangular weights. ' : ''}
-        {settings.scale === 'db' ? 'The color scale spans up to 80 dB below the maximum.' : ''} Hover the
-        record, the heatmap or the frame spectrum: the dashed crosshairs follow in all three. The shaded
-        band marks the samples the selected frame analyses.
+        {settings.scale === 'db'
+          ? 'The color scale spans ' + (settings.range ?? 80) + ' dB below the maximum.'
+          : ''}{' '}
+        Hover the record, the heatmap or the frame spectrum: the dashed crosshairs follow in all three.
+        The shaded band marks the samples the selected frame analyses.
       </p>
     </CursorLink>
   );
@@ -549,8 +622,11 @@ export default function StudioFrequency({
             value={settings.window}
             onChange={(e) => update({ window: e.target.value as FrequencySettings['window'] })}
           >
-            <option value="rectangular">Rectangular</option>
-            <option value="hann">Hann</option>
+            {STFT_WINDOWS.map((w) => (
+              <option key={w} value={w}>
+                {windowLabels[w]}
+              </option>
+            ))}
           </select>
         </label>
         <label>
@@ -604,6 +680,36 @@ export default function StudioFrequency({
               {[0, 8, 16, 32, 64, 128, 256, 512, 1024].map((n) => (
                 <option key={n} value={n}>
                   {n ? n + ' samples' : 'Automatic'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {settings.mode === 'spectrogram' && (
+          <label>
+            Frame overlap
+            <select
+              value={settings.overlap ?? 0.75}
+              onChange={(e) => update({ overlap: +e.target.value as Overlap })}
+            >
+              {OVERLAPS.map((o) => (
+                <option key={o} value={o}>
+                  {o * 100}%
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {settings.mode === 'spectrogram' && settings.scale === 'db' && (
+          <label>
+            Dynamic range
+            <select
+              value={settings.range ?? 80}
+              onChange={(e) => update({ range: +e.target.value as DynamicRange })}
+            >
+              {DYNAMIC_RANGES.map((r) => (
+                <option key={r} value={r}>
+                  {r} dB
                 </option>
               ))}
             </select>

@@ -298,3 +298,37 @@
   border-style: dashed;
   pointer-events: none;
 }
+.sf-raster .sf-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sf-overlay polyline,
+.sf-overlay line {
+  fill: none;
+  stroke: #ffb36b;
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+.sf-heat {
+  transition: box-shadow 0.15s;
+}
+.sf-heat.is-focused {
+  box-shadow:
+    0 0 0 2px #f08a24,
+    0 0 0 6px rgba(240, 138, 36, 0.22);
+}
+.sf-heat .lc-focus {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #2a2433;
+  border: 1px solid #f08a24;
+  color: #ffd3a3;
+  font-size: 0.7rem;
+  font-weight: 650;
+}

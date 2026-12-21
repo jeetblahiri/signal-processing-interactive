@@ -75,6 +75,7 @@ test('playback coordinates map audio samples onto signal time and index', () => 
   assert.throws(() => playbackCoordinates({ domain: 'ct', speed: 0, start: 0 }), AudioRenderError);
   assert.throws(() => playbackCoordinates({ domain: 'dt', rate: 1000, start: 0 }), AudioRenderError);
   assert.match(describeMapping({ domain: 'ct', speed: 110, start: 0 }), /1 Hz sounds at 110 Hz/);
+  assert.match(describeMapping({ domain: 'ct', speed: 1, start: 0 }), /in real time/);
   assert.match(
     describeMapping({ domain: 'dt', rate: 8000, start: 0 }),
     /0\.25 cycles\/sample sounds at 2000 Hz/,

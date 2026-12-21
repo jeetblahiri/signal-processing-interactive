@@ -42,7 +42,7 @@ const steps: Step[] = [
   {
     selector: '.experiment-views',
     title: 'Examples and time domains',
-    body: 'Open a ready-made investigation such as beating tones, a chirp or spectral leakage, or switch between continuous and discrete time.',
+    body: 'Open a ready-made investigation, such as beating tones or spectral leakage, or a real-world signal model such as a vowel, an ECG or a room echo. Switch between continuous and discrete time here too.',
   },
   {
     selector: 'nav[aria-label="Main navigation"] button:nth-child(3)',

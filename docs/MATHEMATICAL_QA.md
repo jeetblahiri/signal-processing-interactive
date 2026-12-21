@@ -40,7 +40,7 @@ The extended catalog was checked at both sides of pulse edges, at the signum ori
 
 The release with shared transformation-chain practice passed 166 automated tests, strict TypeScript checking, linting, and the Next.js production build. Native Chromium exercised the directly opened standalone file and the Next.js static export. The static-export check supplied the emitted HTML, CSS and JavaScript to Chromium through its request handler. The local HTTP server also returned a byte-identical index page. The checks constructed and edited a sinusoid, added a second signal, applied a delay and reversal, compared intermediates, inspected points, edited axes, undid and redid graph changes, saved and reloaded an experiment, downloaded its JSON and CSV, imported the configuration, and edited a discrete sequence.
 
-Layout checks covered 1440, 800, 390 and 360 CSS pixels in width. Each of the nineteen learning labs rendered with an interactive control and a plot. The browser completed a knowledge check, recorded a lesson, and returned to the original Studio graph. The browser suite runs locally using the instructions in the project README.
+Layout checks covered 1440, 800, 390 and 360 CSS pixels in width. Each of the learning labs rendered with an interactive control and a plot. The browser completed a knowledge check, recorded a lesson, and returned to the original Studio graph. The browser suite runs locally using the instructions in the project README.
 
 ## Instrument reference checks
 

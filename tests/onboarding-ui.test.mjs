@@ -177,7 +177,7 @@ test('the hero shows course progress once a lesson has been explored', async () 
   try {
     const chip = s.d.querySelector('.course-chip');
     assert.ok(chip, 'Course chip visible');
-    assert.match(chip.textContent, /1\/19/);
+    assert.match(chip.textContent, /1\/20/);
     assert.match(chip.textContent, /Continue: Continuous and discrete time/);
     await s.click(chip);
     assert.equal(s.d.querySelector('.lesson-heading h2').textContent, 'Continuous and discrete time');

@@ -1,9 +1,25 @@
 import { compile } from '../signal-engine/graph.ts';
 import { validateWindow } from '../signal-engine/numerical.ts';
 import type { Domain, Point, SignalNode, Viewport } from '../signal-engine/types.ts';
-import { fft, windowRecord } from './spectral.ts';
+import {
+  DYNAMIC_RANGES,
+  effectiveWindow,
+  frameAmplitudes,
+  hopFor,
+  MAX_TRANSFORM,
+  OVERLAPS,
+  STFT_WINDOWS,
+  stft,
+  windowFunction,
+  type DynamicRange,
+  type Overlap,
+  type StftWindow,
+  type TimeFrame,
+  type TimeFrequencyMap,
+} from './stft.ts';
 
-export type FrequencyWindow = 'rectangular' | 'hann';
+export { MAX_TRANSFORM, type TimeFrame, type TimeFrequencyMap };
+export type FrequencyWindow = StftWindow;
 export type AmplitudeScale = 'linear' | 'db';
 export type FrequencyRecord = {
   samples: number[];
@@ -19,23 +35,6 @@ export type AmplitudeSpectrum = {
   window: FrequencyWindow;
   peakIndex: number | null;
 };
-export type TimeFrame = {
-  start: number;
-  center: number;
-  amplitudes: number[];
-  peakIndex: number | null;
-};
-export type TimeFrequencyMap = {
-  frames: TimeFrame[];
-  frameLength: number;
-  fftSize: number;
-  hop: number;
-  binSpacing: number;
-  frameDuration: number;
-  window: FrequencyWindow;
-  maximum: number;
-};
-export const MAX_TRANSFORM = 16384;
 export const DB_FLOOR = -120;
 
 export function frequencyRecord(
@@ -77,35 +76,9 @@ function transformSize(length: number, padding: number) {
 
 export function windowWeights(length: number, selected: FrequencyWindow) {
   // The symmetric Hann has zero total weight at length two.
-  const name = length < 3 ? 'rectangular' : selected;
-  const weights = windowRecord(Array<number>(length).fill(1), name);
+  const name = effectiveWindow(selected, length);
+  const weights = windowFunction(name, length);
   return { name, weights, sum: weights.reduce((a, b) => a + b, 0) };
-}
-
-function computeBins(
-  samples: number[],
-  offset: number,
-  weights: number[],
-  sum: number,
-  fftSize: number,
-) {
-  let largest = 0;
-  for (let i = 0; i < weights.length; i++) largest = Math.max(largest, Math.abs(samples[offset + i]));
-  const positiveCount = Math.floor(fftSize / 2) + 1;
-  if (largest === 0) return { amplitudes: Array<number>(positiveCount).fill(0), peakIndex: null };
-  // Scaling before the FFT preserves headroom for the intermediate butterfly sums.
-  const data = Array<number>(fftSize).fill(0);
-  for (let i = 0; i < weights.length; i++) data[i] = (samples[offset + i] / largest) * weights[i];
-  const result = fft(data);
-  const amplitudes = Array.from({ length: positiveCount }, (_, k) => {
-    const gain = k === 0 || 2 * k === fftSize ? 1 : 2;
-    return (Math.hypot(result[k].re, result[k].im) / sum) * gain * largest;
-  });
-  if (!amplitudes.every(Number.isFinite))
-    throw new Error('Spectral amplitude exceeds the numerical range. Scale down this signal.');
-  let peakIndex = 0;
-  for (let k = 1; k < amplitudes.length; k++) if (amplitudes[k] > amplitudes[peakIndex]) peakIndex = k;
-  return { amplitudes, peakIndex: amplitudes[peakIndex] > 0 ? peakIndex : null };
 }
 
 export function amplitudeSpectrum(
@@ -117,7 +90,7 @@ export function amplitudeSpectrum(
     fftSize = transformSize(length, padding),
     w = windowWeights(length, selected);
   return {
-    ...computeBins(record.samples, 0, w.weights, w.sum, fftSize),
+    ...frameAmplitudes(record.samples, 0, w.weights, w.sum, fftSize),
     binSpacing: record.rate / fftSize,
     nativeSpacing: record.rate / length,
     fftSize,
@@ -129,6 +102,7 @@ export function spectrogram(
   record: FrequencyRecord,
   selected: FrequencyWindow = 'hann',
   requestedLength = 0,
+  overlap: number = 0.75,
 ): TimeFrequencyMap {
   const length = record.samples.length;
   transformSize(length, 1);
@@ -136,29 +110,14 @@ export function spectrogram(
     throw new Error('Choose an STFT frame length up to 1,024 samples.');
   const desired = requestedLength || Math.min(512, Math.max(8, 2 ** Math.floor(Math.log2(length / 4))));
   const frameLength = Math.min(length, desired);
-  const hop = Math.max(1, Math.floor(frameLength / 4)),
-    fftSize = transformSize(frameLength, 1);
-  const w = windowWeights(frameLength, selected),
-    frames: TimeFrame[] = [];
-  let maximum = 0;
-  for (let offset = 0; ; offset = Math.min(length - frameLength, offset + hop)) {
-    const bins = computeBins(record.samples, offset, w.weights, w.sum, fftSize);
-    const start = record.start + offset / record.rate;
-    const center = record.start + (offset + (frameLength - 1) / 2) / record.rate;
-    frames.push({ ...bins, start, center });
-    if (bins.peakIndex !== null) maximum = Math.max(maximum, bins.amplitudes[bins.peakIndex]);
-    if (offset === length - frameLength) break;
-  }
-  return {
-    frames,
-    frameLength,
-    fftSize,
-    hop,
-    binSpacing: record.rate / fftSize,
-    frameDuration: frameLength / record.rate,
-    window: w.name,
-    maximum,
-  };
+  return stft(record.samples, {
+    rate: record.rate,
+    start: record.start,
+    window: selected,
+    length: frameLength,
+    hop: hopFor(frameLength, overlap),
+    fftSize: transformSize(frameLength, 1),
+  });
 }
 
 export function displayAmplitude(amplitude: number, scale: AmplitudeScale, clip = false) {
@@ -239,25 +198,47 @@ function color(level: number) {
 }
 
 /** Raster buckets retain the strongest time-frequency cell. Probe values always come from unpooled data. */
-export function heatmapRaster(map: TimeFrequencyMap, scale: AmplitudeScale) {
-  const bins = map.frames[0].amplitudes.length,
+/** Inclusive bin range [lo, hi] that a heatmap draws; the whole spectrum by default. */
+export function heatmapBins(map: TimeFrequencyMap, band?: readonly [number, number]): [number, number] {
+  const last = map.frames[0].amplitudes.length - 1;
+  if (!band) return [0, last];
+  const lo = Math.max(0, Math.min(last, Math.floor(band[0] / map.binSpacing))),
+    hi = Math.max(lo, Math.min(last, Math.ceil(band[1] / map.binSpacing)));
+  return [lo, hi];
+}
+
+/**
+ * Pixels of a heatmap over bins [lo, hi]. The color scale always spans the whole map's
+ * maximum, so a zoomed view keeps the colors of the full one. With a time `span`, columns
+ * cover that span instead of the first to last frame centre, and columns outside the
+ * frames stay transparent, so maps with different window lengths line up.
+ */
+export function heatmapRaster(
+  map: TimeFrequencyMap,
+  scale: AmplitudeScale,
+  range: number = 80,
+  [lo, hi]: readonly [number, number] = heatmapBins(map),
+  span?: readonly [number, number],
+) {
+  const bins = hi - lo + 1,
     width = Math.min(640, map.frames.length),
     height = Math.min(256, bins);
   const pooled = new Float64Array(width * height),
     pixels = new Uint8ClampedArray(width * height * 4);
-  const first = map.frames[0].center,
-    last = map.frames.at(-1)!.center;
+  const firstFrame = map.frames[0].center,
+    lastFrame = map.frames.at(-1)!.center;
+  const [first, last] = span ?? [firstFrame, lastFrame];
   const max = map.maximum;
   const high =
     scale === 'db' ? (max === 0 ? 0 : Math.max(DB_FLOOR + 1, displayAmplitude(max, 'db'))) : max || 1;
-  const low = scale === 'db' ? Math.max(DB_FLOOR, high - 80) : 0;
+  const low = scale === 'db' ? Math.max(DB_FLOOR, high - range) : 0;
   const filled = new Uint8Array(width);
   const addColumn = (frame: TimeFrame, col: number) => {
     filled[col] = 1;
     for (let k = 0; k < bins; k++) {
       const row = height - 1 - Math.min(height - 1, Math.floor((k * height) / bins)),
         idx = row * width + col;
-      pooled[idx] = Math.max(pooled[idx], frame.amplitudes[k]);
+      pooled[idx] = Math.max(pooled[idx], frame.amplitudes[lo + k]);
     }
   };
   map.frames.forEach((frame) => {
@@ -265,19 +246,21 @@ export function heatmapRaster(map: TimeFrequencyMap, scale: AmplitudeScale) {
       last === first
         ? 0
         : Math.min(width - 1, Math.floor(((frame.center - first) / (last - first)) * width));
-    addColumn(frame, col);
+    if (col >= 0) addColumn(frame, col);
   });
+  const empty = new Uint8Array(width);
   for (let col = 0; col < width; col++)
     if (!filled[col]) {
       const center = first + ((last - first) * (col + 0.5)) / width;
-      addColumn(map.frames[nearestFrame(map.frames, center)], col);
+      if (span && (center < firstFrame || center > lastFrame)) empty[col] = 1;
+      else addColumn(map.frames[nearestFrame(map.frames, center)], col);
     }
   const palette = Array.from({ length: 256 }, (_, i) => color(i / 255));
   for (let i = 0; i < pooled.length; i++) {
     const u = (displayAmplitude(pooled[i], scale, true) - low) / (high - low);
     const rgb = palette[Math.round(255 * Math.min(1, Math.max(0, u)))];
     pixels.set(rgb, i * 4);
-    pixels[i * 4 + 3] = 255;
+    pixels[i * 4 + 3] = empty[i % width] ? 0 : 255;
   }
   return { width, height, pixels, low, high };
 }
@@ -289,6 +272,10 @@ export type FrequencySettings = {
   ctCount: 256 | 512 | 1024 | 2048 | 4096;
   padding: 1 | 2 | 4;
   frameLength: 0 | 8 | 16 | 32 | 64 | 128 | 256 | 512 | 1024;
+  /** Spectrogram frame overlap; older experiments omit it and use 75%. */
+  overlap?: Overlap;
+  /** Spectrogram dB span below the strongest cell; older experiments omit it and use 80 dB. */
+  range?: DynamicRange;
 };
 export const defaultFrequencySettings: FrequencySettings = {
   mode: 'spectrum',
@@ -297,6 +284,8 @@ export const defaultFrequencySettings: FrequencySettings = {
   ctCount: 1024,
   padding: 1,
   frameLength: 0,
+  overlap: 0.75,
+  range: 80,
 };
 export function validateFrequencySettings(value: unknown): value is FrequencySettings {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
@@ -304,7 +293,9 @@ export function validateFrequencySettings(value: unknown): value is FrequencySet
   return (
     Object.keys(v).every((k) => Object.hasOwn(defaultFrequencySettings, k)) &&
     (v.mode === 'spectrum' || v.mode === 'spectrogram') &&
-    (v.window === 'rectangular' || v.window === 'hann') &&
+    STFT_WINDOWS.includes(v.window as StftWindow) &&
+    (v.overlap === undefined || OVERLAPS.includes(v.overlap)) &&
+    (v.range === undefined || DYNAMIC_RANGES.includes(v.range)) &&
     (v.scale === 'linear' || v.scale === 'db') &&
     typeof v.ctCount === 'number' &&
     [256, 512, 1024, 2048, 4096].includes(v.ctCount) &&

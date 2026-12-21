@@ -43,6 +43,8 @@ test('Studio monitors link to the lesson that explains them', () => {
   assert.equal(studioTheoryLesson('time', 'measure', 'ct'), 'classification');
   assert.equal(studioTheoryLesson('time', 'trace', 'dt'), 'systems');
   assert.equal(studioTheoryLesson('frequency', 'none', 'ct'), 'dft');
+  assert.equal(studioTheoryLesson('frequency', 'spectrum', 'dt'), 'dft');
+  assert.equal(studioTheoryLesson('frequency', 'spectrogram', 'ct'), 'stft');
   assert.equal(studioTheoryLesson('chain', 'none', 'dt'), 'transformations');
   assert.equal(studioTheoryLesson('convolution', 'none', 'ct'), 'convolution-ct');
   assert.equal(studioTheoryLesson('convolution', 'none', 'dt'), 'convolution-dt');

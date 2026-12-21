@@ -20,6 +20,7 @@ import { FourierComparison, useFrequencyComparison } from './FourierComparison';
 import HarmonicMixer from './HarmonicMixer';
 import FourierPractice from './FourierPractice';
 import FourierBinInspector from '../visualizations/FourierBinInspector';
+import TimeFrequencyLab from './TimeFrequencyLab';
 
 type LabProps = { experiment: Experiment };
 type Choice = { value: string; label: string };
@@ -903,6 +904,7 @@ function FourierActivities({
 }
 export default function SpectralLab(props: SpectralProps) {
   if (props.lesson === 'sampling') return <SamplingLesson {...props} />;
+  if (props.lesson === 'stft') return <TimeFrequencyLab />;
   if (Object.hasOwn(activities, props.lesson))
     return <FourierActivities key={props.lesson} {...props} />;
   const Lab = spectralLabs[props.lesson];

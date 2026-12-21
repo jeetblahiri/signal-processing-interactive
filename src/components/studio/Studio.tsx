@@ -31,6 +31,7 @@ import {
   ChevronRight,
   Compass,
   LibraryBig,
+  Search,
 } from 'lucide-react';
 import type { Experiment, Generator, Params } from '../../lib/signal-engine/types';
 import { validateGraph } from '../../lib/signal-engine/index';
@@ -60,6 +61,10 @@ import {
 } from '../../lib/workspace/index';
 import Instruments from './Instruments';
 import Examples, { ExamplesButton } from './Examples';
+import CommandPalette from './CommandPalette';
+import type { ExampleId } from '../../lib/workspace/examples';
+import type { LessonSection, SearchTarget } from '../../lib/curriculum/search';
+import { generatorNames } from '../../lib/workspace/model';
 import { buildExample } from '../../lib/workspace/examples';
 import type { StudioInstruments } from '../../lib/workspace/instruments';
 import Library from './Library';
@@ -128,7 +133,13 @@ export default function Studio() {
     [ready, setReady] = useState(false);
   const [toast, setToast] = useState<{ text: string; error: boolean } | null>(null),
     [autosaveOK, setAutosaveOK] = useState(false);
-  const [lessonTarget, setLessonTarget] = useState<string | undefined>(undefined),
+  const [lessonTarget, setLessonTarget] = useState<{
+      id?: string;
+      section?: LessonSection;
+      key: number;
+    }>({ key: 0 }),
+    [searching, setSearching] = useState(false),
+    [shortcut, setShortcut] = useState('Ctrl K'),
     [touring, setTouring] = useState(false),
     [welcome, setWelcome] = useState(false),
     [course, setCourse] = useState<{ completed: number; next?: string } | null>(null);
@@ -201,6 +212,11 @@ export default function Studio() {
     const keys = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;
       const k = e.key.toLowerCase();
+      if (k === 'k' && !e.shiftKey && !e.altKey) {
+        e.preventDefault();
+        setSearching((open) => !open);
+        return;
+      }
       if (k === 's') {
         e.preventDefault();
         setDraft(exp.title);
@@ -309,9 +325,51 @@ export default function Studio() {
       /* The welcome reappears next visit when storage is unavailable. */
     }
   };
-  const openLesson = (id?: string) => {
-    setLessonTarget(id);
+  const openLesson = (id?: string, section?: LessonSection) => {
+    setLessonTarget((t) => ({ id, section, key: t.key + 1 }));
     setPanel('learning');
+  };
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) setShortcut('⌘K');
+  }, []);
+  const loadExample = (id: ExampleId) =>
+    attempt(() => {
+      const next = buildExample(id);
+      commit(next);
+      setMobileView('rack');
+      close();
+      tell('Example opened. Undo restores the previous workspace.');
+    });
+  const go = (target: SearchTarget) => {
+    setSearching(false);
+    switch (target.kind) {
+      case 'lesson':
+        return openLesson(target.lesson, target.section);
+      case 'example':
+        return loadExample(target.example);
+      case 'signal':
+        close();
+        add(target.generator);
+        return tell(generatorNames[target.generator] + ' added. Undo removes it.');
+      case 'command':
+        switch (target.command) {
+          case 'studio':
+            return close();
+          case 'learning':
+            return openLesson();
+          case 'experiments':
+            return openSaved();
+          case 'examples':
+            return setPanel('examples');
+          case 'glossary':
+            return setPanel('glossary');
+          case 'help':
+            return setPanel('help');
+          case 'tour':
+            close();
+            return setTouring(true);
+        }
+    }
   };
   const nextLesson = lessons.find((l) => l.id === course?.next);
   const makeFile = (csv: boolean) =>
@@ -371,6 +429,19 @@ export default function Studio() {
             Learning lab
           </button>
         </nav>
+        <button
+          className="search-trigger"
+          aria-label="Search lessons, terms, signals and examples"
+          aria-keyshortcuts="Meta+K Control+K"
+          title={'Search (' + shortcut + ')'}
+          onClick={() => setSearching(true)}
+        >
+          <Search size={15} aria-hidden="true" />
+          <span>
+            Search<span className="search-more"> lessons, terms and signals</span>
+          </span>
+          <kbd>{shortcut}</kbd>
+        </button>
         <div className="top-right">
           <span>
             <Monitor size={15} /> Local workspace
@@ -702,20 +773,7 @@ export default function Studio() {
           }}
         />
       )}
-      {panel === 'examples' && (
-        <Examples
-          close={close}
-          load={(id) =>
-            attempt(() => {
-              const next = buildExample(id);
-              commit(next);
-              setMobileView('rack');
-              close();
-              tell('Example opened. Undo restores the previous workspace.');
-            })
-          }
-        />
-      )}
+      {panel === 'examples' && <Examples close={close} load={loadExample} />}
       {panel === 'experiments' && (
         <Modal title="Experiments" onClose={close} wide>
           <div className="saved-toolbar">
@@ -867,8 +925,9 @@ export default function Studio() {
               the original and reconstructed curves between sample instants.
             </p>
             <p>
-              Open Examples for six editable investigations, including a delayed echo, a chirp and a
-              spectral leakage experiment.
+              Open Examples for six concept investigations, such as a delayed echo and spectral leakage,
+              and five real-world signal models: a spoken vowel, an ECG with powerline hum, EEG rhythms,
+              FM chirps and a room impulse response.
             </p>
             <h3>
               <Keyboard />
@@ -908,7 +967,9 @@ export default function Studio() {
                 ? 'sampling'
                 : undefined
           }
-          initialLesson={lessonTarget}
+          initialLesson={lessonTarget.id}
+          initialSection={lessonTarget.section}
+          requestKey={lessonTarget.key}
           close={close}
           load={(next) => {
             commit(next);
@@ -919,6 +980,7 @@ export default function Studio() {
       )}
       {panel === 'glossary' && <Glossary close={close} openLesson={(id) => openLesson(id)} />}
       {touring && <Tour close={() => setTouring(false)} />}
+      {searching && <CommandPalette close={() => setSearching(false)} run={go} />}
       {toast && (
         <div className={'toast ' + (toast.error ? 'error' : '')} role={toast.error ? 'alert' : 'status'}>
           {toast.error ? <CircleAlert size={17} /> : <Check size={17} />}

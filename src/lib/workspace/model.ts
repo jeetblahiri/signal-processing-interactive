@@ -31,6 +31,7 @@ export const generatorNames: Record<Generator, string> = {
   gaussianNoise: 'Seeded Gaussian noise',
   gaussian: 'Gaussian',
   chirp: 'Chirp',
+  quadChirp: 'Quadratic chirp',
   piecewise: 'Piecewise',
   sequence: 'Sequence',
   squareWave: 'Square wave',

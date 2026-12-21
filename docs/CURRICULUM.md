@@ -33,6 +33,7 @@ The transformations lesson opens in Predict mode at the first operation. When th
 | Continuous-time Fourier transform | Fourier series synthesis, Symmetry, energy, and support | Compare two pulse widths. Find their first positive spectral zeros and explain which pulse has the wider central lobe. |
 | Discrete-time Fourier transform | Complex sinusoids, Continuous and discrete time | Compare the two-tap sequences [1, 1] and [1, −1]. Predict which cancels at DC and which cancels at π rad/sample, then probe both. |
 | DFT, FFT, and spectral leakage | Discrete-time Fourier transform | Compare 3 and 3.5 cycles per rectangular record. Predict whether the vectors cancel in a neighboring bin, then step through its sum. |
+| Time–frequency analysis | DFT, FFT, and spectral leakage | Find one window length that separates two clicks 40 ms apart and another that separates tones at 150 Hz and 165 Hz. Compare window shapes, overlap and dynamic range on chirps and tone bursts, with the true frequencies drawn over the spectrogram. |
 | Frequency response | Continuous-time Fourier transform, Discrete-time Fourier transform, Testing system properties | Select two test frequencies. Compare their gains and identify a passband and a stopband. |
 
 ## Sampling and modulation

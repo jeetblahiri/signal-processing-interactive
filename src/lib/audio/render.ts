@@ -10,7 +10,7 @@ export const AUDIO_DURATION = 1.5;
 /** Continuous-time signals are rendered at this audio sample rate. */
 export const CT_AUDIO_RATE = 16_000;
 /** Signal seconds that pass per audio second. 110× maps 1 Hz to 110 Hz (A₂). */
-export const CT_SPEEDS = [55, 110, 220] as const;
+export const CT_SPEEDS = [1, 10, 55, 110, 220] as const;
 export const DEFAULT_SPEED = 110;
 /** Discrete-time playback rates, in samples per audio second. */
 export const DT_RATES = [4000, 8000, 16000] as const;
@@ -197,7 +197,9 @@ export function describeMapping(mapping: PlaybackMapping, domain: Domain = mappi
   const span = playbackSpan(mapping);
   const fmt = (v: number) => String(Number(v.toPrecision(4)));
   if (domain === 'ct' && mapping.domain === 'ct')
-    return `Plays x(t) from t = ${fmt(span.from)} to ${fmt(span.to)} s at ${mapping.speed}× speed, so 1 Hz sounds at ${mapping.speed} Hz.`;
+    return mapping.speed === 1
+      ? `Plays x(t) from t = ${fmt(span.from)} to ${fmt(span.to)} s in real time, so every frequency sounds at its true pitch.`
+      : `Plays x(t) from t = ${fmt(span.from)} to ${fmt(span.to)} s at ${mapping.speed}× speed, so 1 Hz sounds at ${mapping.speed} Hz.`;
   const rate = mapping.domain === 'dt' ? mapping.rate : CT_AUDIO_RATE;
   return `Plays x[n] from n = ${span.from} to ${span.to} at ${rate.toLocaleString('en-US')} samples per second, so 0.25 cycles/sample sounds at ${fmt(0.25 * rate)} Hz.`;
 }

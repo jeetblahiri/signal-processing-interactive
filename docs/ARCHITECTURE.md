@@ -16,6 +16,8 @@ A version 1 experiment stores domain, viewport, selected node, graph order and p
 | Course and progression | `src/lib/curriculum/`, `src/components/learning/` | A prerequisite graph and progress records, with the shared engine and numerical scenarios behind each experiment |
 | Listening | `src/lib/audio/`, `src/components/audio/` | Pure playback mapping, normalization and clip sources; one shared Web Audio player; the Listen panel |
 | Linked views | `src/components/visualizations/LinkedCursor.tsx`, `src/components/learning/SymbolFocus.tsx`, `src/lib/curriculum/symbols.ts` | Shared hover cursors between plots, and equation symbols that highlight plot features |
+| Time–frequency analysis | `src/lib/transforms/stft.ts`, `src/lib/curriculum/time-frequency.ts`, `src/components/learning/TimeFrequencyLab.tsx` | Windows, window metrics and the STFT shared by the Studio spectrogram and the lesson; the lesson's test signals and verdicts |
+| Knowledge search | `src/lib/curriculum/search.ts`, `src/components/studio/CommandPalette.tsx` | One index over lessons, theory, glossary, signals, examples and commands; ranking; the Cmd/Ctrl + K palette |
 
 ## Entry points
 
@@ -31,8 +33,8 @@ A version 1 graph may include an optional `instruments` object. The state manage
 
 - `signal-engine/trace.ts` reads the same compiled graph and operator definitions used by the time monitor. The trace follows both node ID and effective coordinate.
 - `signal-engine/analysis-evidence.ts` collects finite pair residuals and witnesses during the engine's analysis. The workbench renders the evidence and the summary from that one calculation.
-- `signal-engine/measurements.ts` measures intervals and aligned trace differences. `transforms/studio-frequency.ts` samples the selected graph, computes the FFT and short-time frames, and provides calibrated bins, raster data and CSV.
-- `workspace/sample-import.ts` parses and validates sample records, then creates a normal sequence node. `workspace/examples.ts` builds each example with the same public graph actions available to the editor.
+- `signal-engine/measurements.ts` measures intervals and aligned trace differences. `transforms/studio-frequency.ts` samples the selected graph, computes the FFT, calls `transforms/stft.ts` for short-time frames, and provides calibrated bins, raster data and CSV.
+- `workspace/sample-import.ts` parses and validates sample records, then creates a normal sequence node. `workspace/examples.ts` builds each example with the same public graph actions available to the editor. `curriculum/studio-examples.ts` lists them in two groups, concept investigations and real-world signal models. Each real-world model documents its parameters and sources, and can ask Listen to start in real time.
 
 ## Shared transformation viewer
 
@@ -75,6 +77,14 @@ The harmonic mixer in `transforms/harmonic-mixer.ts` maps real harmonics to conj
 A `CursorLink` provider holds one hover value per named axis, such as `time`, `frequency`, `tau` or `omega`, and coalesces updates to one render per animation frame. `LessonChart`, `Waveform` and `ConvolutionPlot` accept a `link` axis. The Studio's Compare dialog, the spectrogram (record strip, heatmap and frame spectrum), the convolution input and product panels, and the rational lab's magnitude, phase and delay charts are linked.
 
 Theory strings tag symbols as `[[id:text]]`. `symbols.ts` parses tags and lists the tags each lesson's experiment can show. A test fails if a lesson uses a tag its experiment cannot show. `MathText` renders a tag as a focusable control inside a `SymbolFocus` provider. Hover or focus highlights the matching feature, and a click pins it. `Waveform` draws bands and levels, `PolePlane` rings poles, zeros or the probe and emphasizes the boundary or region of convergence, and `LessonChart` and `ConvolutionPlot` outline the chart or trace named by the tag.
+
+## Time–frequency workbench
+
+`transforms/stft.ts` holds the four analysis windows, their measured figures (coherent gain, equivalent noise bandwidth, first null and highest side lobe), the hop for an overlap, the frame loop and the resolution summary. `transforms/studio-frequency.ts` keeps its spectrogram API and calls it. `curriculum/time-frequency.ts` builds the lesson's four seeded test signals with their true frequency tracks and click times, its padded maps and frame spectra, and the plain-language verdicts. `TimeFrequencyLab.tsx` only arranges those results. It reuses the Studio's `Heatmap`, which accepts a dB range, a frequency band to zoom into, a shared time span so heatmaps with different window lengths line up, and an overlay of the true frequencies.
+
+## Knowledge search
+
+`curriculum/search.ts` builds one index from `lessons.ts`, the concepts and equations in `theory.ts`, `glossary.ts`, `signal-guide.ts`, `studio-examples.ts` and a short list of app commands. Each entry carries an inline definition, an action label and a typed target: a lesson section, an example, a signal to add or a command. The ranking folds case, accents and dashes, requires every query word to match, prefers title over keyword, context and detail matches, tolerates one or two typing errors in title words and accepts run-together words. `CommandPalette.tsx` renders the index as an ARIA combobox and listbox. The Studio opens it with Cmd/Ctrl + K or the header search button and performs the chosen target. `Learning` takes a section and a request key, so a palette result can scroll to a section of the lesson that is already open.
 
 ## Pole–zero plane
 

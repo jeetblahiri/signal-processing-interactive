@@ -7,7 +7,7 @@ import { evaluate, validateGraph } from '../src/lib/signal-engine/index.ts';
 import { parseExperiment, exportJSON } from '../src/lib/workspace/index.ts';
 test('each lesson depends on earlier lessons, includes a challenge and has a valid answer', () => {
   validateCurriculum();
-  assert.equal(lessons.length, 19);
+  assert.equal(lessons.length, 20);
   for (const l of lessons) {
     assert.ok(l.example.length > 25);
     assert.ok(l.challenge.length > 20);

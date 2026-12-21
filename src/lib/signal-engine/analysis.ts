@@ -39,11 +39,11 @@ function zeroSource(source: Source, domain: Domain): boolean {
   if (source.generator === 'twoTone') return twoToneComponents(source.params, domain).length === 0;
   if (source.generator === 'hann' && domain === 'dt' && p.length === 2) return true;
   if (p.amplitude === 0 || (source.generator === 'pulseTrain' && p.duty === 0)) return true;
-  if (['sine', 'cosine', 'chirp', 'wavePacket', 'dampedSine'].includes(source.generator)) {
+  if (['sine', 'cosine', 'chirp', 'quadChirp', 'wavePacket', 'dampedSine'].includes(source.generator)) {
     const fixedPhase = domain === 'ct' ? p.frequency === 0 : Number.isInteger(2 * p.frequency);
     return (
       fixedPhase &&
-      (source.generator !== 'chirp' || p.rate === 0) &&
+      ((source.generator !== 'chirp' && source.generator !== 'quadChirp') || p.rate === 0) &&
       sinusoid(p.phase / 360, source.generator === 'cosine' || source.generator === 'wavePacket') === 0
     );
   }
@@ -97,14 +97,18 @@ function sourcePeriod(e: Source, domain: Domain): Period {
       return constant;
     return { kind: 'periodic', length: p.period, fundamental: true };
   }
-  if (e.generator === 'sine' || e.generator === 'cosine' || (e.generator === 'chirp' && p.rate === 0)) {
+  if (
+    e.generator === 'sine' ||
+    e.generator === 'cosine' ||
+    ((e.generator === 'chirp' || e.generator === 'quadChirp') && p.rate === 0)
+  ) {
     if (p.frequency === 0 || (domain === 'dt' && Number.isInteger(p.frequency))) return constant;
     if (domain === 'ct')
       return { kind: 'periodic', length: 1 / Math.abs(p.frequency), fundamental: true };
     const n = integerMultiplier(p.frequency % 1);
     return n === undefined ? unknown : { kind: 'periodic', length: n, fundamental: true };
   }
-  if (e.generator === 'chirp' && domain === 'dt') return unknown;
+  if ((e.generator === 'chirp' || e.generator === 'quadChirp') && domain === 'dt') return unknown;
   return aperiodic;
 }
 
@@ -213,7 +217,7 @@ function classification(node: SignalNode, period: Period): string {
     ['pulseTrain', 'squareWave', 'sawtooth', 'triangleWave', 'twoTone'].includes(e.generator) ||
     e.generator === 'sine' ||
     e.generator === 'cosine' ||
-    (e.generator === 'chirp' && node.domain === 'ct')
+    ((e.generator === 'chirp' || e.generator === 'quadChirp') && node.domain === 'ct')
   )
     return 'Real · power signal';
   if (e.generator === 'ramp' || e.generator === 'parabolic' || e.generator === 'exponential')
@@ -275,6 +279,7 @@ function sourceCausality(e: Source, domain: Domain): string | undefined {
       return hasNegative ? 'Noncausal' : 'Causal';
     }
     case 'chirp':
+    case 'quadChirp':
       if (domain === 'dt' && p.rate !== 0) return;
       return 'Noncausal';
     default:

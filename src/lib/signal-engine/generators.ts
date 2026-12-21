@@ -12,6 +12,7 @@ export const generators: readonly Generator[] = [
   'triangle',
   'gaussian',
   'chirp',
+  'quadChirp',
   'piecewise',
   'sequence',
   'constant',
@@ -96,6 +97,8 @@ export function defaultParams(generator: Generator, domain: Domain): Params {
       return { amplitude: 1, center: 0, sigma: discrete ? 2 : 0.4 };
     case 'chirp':
       return { amplitude: 1, frequency, rate: discrete ? 0.02 : 0.5, phase: 0 };
+    case 'quadChirp':
+      return { amplitude: 1, frequency, rate: discrete ? 0.0005 : 0.5, phase: 0 };
     case 'piecewise':
       return {
         segments: [
@@ -136,7 +139,7 @@ export function paramSpecs(generator: Generator, domain: Domain): ParamSpec[] {
   );
   const frequency = spec(
     'frequency',
-    generator === 'chirp' ? 'Initial frequency' : 'Frequency',
+    generator === 'chirp' || generator === 'quadChirp' ? 'Initial frequency' : 'Frequency',
     0,
     dt ? 0.5 : 8,
     dt ? 0.005 : 0.01,
@@ -221,6 +224,20 @@ export function paramSpecs(generator: Generator, domain: Domain): ParamSpec[] {
         amplitude,
         frequency,
         spec('rate', 'Sweep rate', dt ? -0.5 : -8, dt ? 0.5 : 8, 0.01, dt ? 'cyc/sample²' : 'Hz/s'),
+        phase,
+      ];
+    case 'quadChirp':
+      return [
+        amplitude,
+        frequency,
+        spec(
+          'rate',
+          'Sweep curvature',
+          dt ? -0.01 : -8,
+          dt ? 0.01 : 8,
+          dt ? 0.0001 : 0.01,
+          dt ? 'cyc/sample³' : 'Hz/s²',
+        ),
         phase,
       ];
     case 'piecewise':
@@ -452,6 +469,9 @@ export function makeGenerator(generator: Generator, domain: Domain, params: Para
       return (x) => a * Math.exp(-0.5 * ((x - c) / p.sigma) ** 2);
     case 'chirp':
       return (x) => a * sinusoid(x * (p.frequency + 0.5 * p.rate * x) + p.phase / 360);
+    case 'quadChirp':
+      // Phase is the integral of the instantaneous frequency f₀ + k·t².
+      return (x) => a * sinusoid(x * (p.frequency + (p.rate * x * x) / 3) + p.phase / 360);
     case 'piecewise': {
       const segments = params.segments as Segment[];
       return (x) => {

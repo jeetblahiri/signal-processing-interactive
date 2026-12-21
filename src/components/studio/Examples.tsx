@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { FlaskConical } from 'lucide-react';
-import { buildExample, examples, type ExampleId } from '../../lib/workspace/examples';
+import { buildExample, exampleCategories, examples, type ExampleId } from '../../lib/workspace/examples';
 import { sampleForPlot } from '../../lib/signal-engine/visualization';
 import { Modal } from './Modal';
 function ExamplePreview({ id }: { id: ExampleId }) {
@@ -40,25 +40,36 @@ export default function Examples({ close, load }: { close: () => void; load: (id
       <p className="muted examples-lead">
         Open an editable graph to investigate a question. Undo returns to your previous workspace.
       </p>
-      <div className="example-cards">
-        {examples.map((ex) => (
-          <button
-            type="button"
-            key={ex.id}
-            className="example-card"
-            aria-label={'Open ' + ex.title}
-            onClick={() => load(ex.id)}
-          >
-            <ExamplePreview id={ex.id} />
-            <div className="example-copy">
-              <small>{ex.domain === 'ct' ? 'Continuous time' : 'Discrete time'}</small>
-              <h3>{ex.title}</h3>
-              <p>{ex.question}</p>
-              <span>{ex.action}</span>
-            </div>
-          </button>
-        ))}
-      </div>
+      {exampleCategories.map((category) => (
+        <section key={category.id} className="example-group" aria-labelledby={'examples-' + category.id}>
+          <h3 id={'examples-' + category.id}>{category.title}</h3>
+          <p className="muted">{category.lead}</p>
+          <div className="example-cards">
+            {examples
+              .filter((ex) => ex.category === category.id)
+              .map((ex) => (
+                <button
+                  type="button"
+                  key={ex.id}
+                  className="example-card"
+                  aria-label={'Open ' + ex.title}
+                  onClick={() => load(ex.id)}
+                >
+                  <ExamplePreview id={ex.id} />
+                  <div className="example-copy">
+                    <small>
+                      {ex.domain === 'ct' ? 'Continuous time' : 'Discrete time'}
+                      {ex.listenSpeed === 1 ? ' · plays in real time' : ''}
+                    </small>
+                    <h3>{ex.title}</h3>
+                    <p>{ex.question}</p>
+                    <span>{ex.action}</span>
+                  </div>
+                </button>
+              ))}
+          </div>
+        </section>
+      ))}
     </Modal>
   );
 }

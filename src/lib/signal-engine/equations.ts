@@ -147,6 +147,11 @@ function sourceEquation(source: Source, domain: Domain, v: string): string {
         a,
         'sin(2π(' + coeff(p.frequency, v) + signed(p.rate / 2) + v + '²)' + phaseTerm(p.phase) + ')',
       );
+    case 'quadChirp':
+      return coeff(
+        a,
+        'sin(2π(' + coeff(p.frequency, v) + signed(p.rate) + v + '³/3)' + phaseTerm(p.phase) + ')',
+      );
     case 'piecewise': {
       const parts = (source.params.segments as Segment[]).map((s) => {
         const line =

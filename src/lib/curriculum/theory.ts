@@ -981,6 +981,89 @@ export const theory: Record<string, LessonTheory> = {
       },
     ],
   },
+  stft: {
+    minutes: 14,
+    bigIdea:
+      'A single DFT of a whole recording says which frequencies are present, but not when. The short-time Fourier transform slides a window along the signal and takes a DFT of each slice, so the spectrum becomes a picture over time. The window length is a dial: long windows measure pitch finely but blur events, short windows catch events but blur pitch.',
+    concepts: [
+      {
+        title: 'Frames and hops',
+        body: 'Cut the record into frames of L samples that start every H samples. Each frame is multiplied by a window and transformed. With overlap, H < L and neighbouring frames share samples, which makes the picture smoother in time without changing its resolution.',
+      },
+      {
+        title: 'The resolution trade-off',
+        body: 'A frame of L samples lasts L/fₛ seconds, so events closer than that blur together. Its bins are fₛ/L apart, and two tones closer than about one main lobe merge. Making L longer improves one and worsens the other: their product is fixed by the window’s shape.',
+      },
+      {
+        title: 'Two tones or one beating tone',
+        body: 'Tones at 150 Hz and 165 Hz add up to one 157.5 Hz tone whose loudness pulses 15 times a second. A long window resolves the two lines. A short window sees the pulsing instead. Both pictures are correct descriptions of the same signal.',
+      },
+      {
+        title: 'Window shape and dynamic range',
+        body: 'Every window trades main-lobe width against side lobes. Rectangular has the narrowest main lobe but side lobes only 13 dB down. Hann, Hamming and Blackman push the side lobes to −31, −43 and −58 dB. A spectrogram shown over a wide dB range reveals those skirts around strong components.',
+      },
+    ],
+    equations: [
+      {
+        expr: '[[spectrogram:X(m, k)]] = Σₙ x[n] [[window:w[n − mH]]] e^{−j2πkn/N}',
+        label: 'Short-time Fourier transform',
+        note: 'frame m starts at sample mH; H is the hop',
+      },
+      { expr: 'Δt ≈ L/fₛ,   Δf ≈ fₛ/L', label: 'Time and frequency spread' },
+      { expr: 'Δt · Δf ≈ constant', label: 'The trade-off', note: 'set by the window shape, not its length' },
+      { expr: 'H = L(1 − overlap)', label: 'Hop and overlap', note: '75% overlap: H = L/4' },
+    ],
+    steps: [
+      'Choose Two close tones and two clicks with a 32-sample window. The clicks stand apart in time, but the tones merge into one band that pulses.',
+      'Raise Window length to 256. The 150 Hz and 165 Hz tones split into two lines, and the clicks blur into one wide stripe.',
+      'Switch to Linear chirp and set Compare with to a 512-sample window. Which window follows the dashed true frequency more tightly?',
+      'Set Window to Rectangular and Dynamic range to 100 dB, then switch to Blackman. Watch the side-lobe skirts drop.',
+    ],
+    pitfalls: [
+      'Expecting zero-padding or more overlap to sharpen the picture. Only the window length and shape set resolution.',
+      'Reading the pulsing of two close tones as a fault in the analysis. It is the true beat of their sum.',
+    ],
+    applications: [
+      'Speech and music software shows audio as spectrograms; phonemes and notes appear as ridges and bands.',
+      'Radar and sonar track chirps and Doppler shifts frame by frame, and EEG analysis follows brain rhythms over time.',
+    ],
+    takeaways: [
+      'The STFT is a sequence of windowed DFTs, one per frame.',
+      'Longer windows sharpen frequency and blur time; shorter windows do the reverse.',
+      'Window shape trades main-lobe width for side-lobe level, and dynamic range decides how much of the skirts you see.',
+    ],
+    checkHints: [
+      '',
+      'Look at the two spreads, L/fₛ and fₛ/L. Can shrinking L shrink both?',
+      'The hop decides how often frames start, but each frame’s duration is still L/fₛ.',
+    ],
+    deeper: [
+      {
+        prompt: 'A 512-sample window at fₛ = 1,000 Hz is replaced by a 64-sample window. What happens to the bin spacing?',
+        options: ['It grows from about 2 Hz to about 16 Hz', 'It shrinks from about 16 Hz to about 2 Hz', 'It stays the same'],
+        correct: 0,
+        explain: [
+          'Correct. fₛ/L goes from 1000/512 ≈ 2 Hz to 1000/64 ≈ 16 Hz.',
+          'That is the reverse: a shorter window has wider bins.',
+          'The spacing is fₛ/L, so it changes with L.',
+        ],
+      },
+      {
+        prompt: 'Overlap is raised from 50% to 87.5%. What changes in the spectrogram?',
+        options: [
+          'More frames, so it looks smoother in time, with the same resolution',
+          'Sharper frequency resolution',
+          'Fewer frames',
+        ],
+        correct: 0,
+        explain: [
+          'Correct. The hop shrinks from L/2 to L/8, so there are four times as many frames, each still L samples long.',
+          'Each frame still has L samples, so its frequency resolution is unchanged.',
+          'A smaller hop gives more frames, not fewer.',
+        ],
+      },
+    ],
+  },
   response: {
     minutes: 10,
     bigIdea:
@@ -1435,7 +1518,7 @@ export const theory: Record<string, LessonTheory> = {
 
 /** The lesson that explains what a Studio monitor or inspection tool shows. */
 export function studioTheoryLesson(monitor: string, tool: string, domain: 'ct' | 'dt') {
-  if (monitor === 'frequency') return 'dft';
+  if (monitor === 'frequency') return tool === 'spectrogram' ? 'stft' : 'dft';
   if (monitor === 'chain') return 'transformations';
   if (monitor === 'convolution') return domain === 'dt' ? 'convolution-dt' : 'convolution-ct';
   if (monitor === 'sampling') return 'sampling';

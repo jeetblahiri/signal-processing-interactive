@@ -82,8 +82,11 @@ test('older JSON retains its workspace and new overlays use per-domain coordinat
     assert.throws(() => parseExperiment(JSON.stringify({ ...old, instruments })));
 });
 
-test('all six worked examples restore with editable native graphs, selected tools and repeatable values', () => {
-  assert.equal(examples.length, 6);
+test('all eleven worked examples restore with editable native graphs, selected tools and repeatable values', () => {
+  assert.equal(examples.length, 11);
+  assert.equal(examples.filter((e) => e.category === 'real-world').length, 5);
+  for (const e of examples)
+    if (e.category === 'real-world') assert.ok(e.model && e.model.length > 80, e.id);
   for (const info of examples) {
     const exp = buildExample(info.id);
     const copy = parseExperiment(exportJSON(exp));

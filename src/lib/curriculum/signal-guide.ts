@@ -59,6 +59,12 @@ export const signalGuide: Record<Generator, Entry> = {
     description:
       'Frequency changes linearly with time. Inspect the spectrogram to see where the sweep places its energy during the observation.',
   },
+  quadChirp: {
+    family: 'Oscillators',
+    aliases: 'sweep frequency modulation quadratic fm nonlinear accelerating',
+    description:
+      'Frequency grows with the square of time, f₀ + k·t², so the sweep starts slowly and speeds up. Its spectrogram ridge is a parabola instead of a straight line.',
+  },
   pulseTrain: {
     family: 'Oscillators',
     aliases: 'rectangular periodic unipolar duty',
@@ -386,6 +392,20 @@ function sourceReading(e: Source, domain: Domain): string {
             ' Hz at t = 0 and ' +
             f(p.frequency + p.rate) +
             ' Hz at t = 1 s.';
+    case 'quadChirp':
+      return dt
+        ? 'Instantaneous frequency is ' +
+            f(p.frequency) +
+            ' cycles/sample at n = 0 and ' +
+            f(p.frequency + 100 * p.rate) +
+            ' at n = 10.'
+        : 'Instantaneous frequency is ' +
+            f(p.frequency) +
+            ' Hz at t = 0, ' +
+            f(p.frequency + p.rate) +
+            ' Hz at t = 1 s and ' +
+            f(p.frequency + 4 * p.rate) +
+            ' Hz at t = 2 s.';
     case 'hann':
     case 'hamming':
       if (dt) {

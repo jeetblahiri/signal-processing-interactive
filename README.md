@@ -18,7 +18,9 @@ Every lesson in the **Learning lab** follows the same path, and the section bar 
 4. **Check.** A wrong answer to the knowledge check gets a targeted hint without revealing the answer. **Think deeper** adds two optional questions with an explanation for every option.
 5. **Summary.** Key takeaways, then **Mark complete** and a link to the next lesson.
 
-The **Glossary** defines more than 50 terms, and each entry links to the lesson that develops it. In the Studio, the **Theory** button in the monitor bar opens the lesson that explains the active monitor or tool, for example the DFT lesson from **Frequency** or the sampling lesson from **Sampling**. Once you start the course, the Studio header shows your progress and the next lesson.
+Press **Cmd/Ctrl + K**, or use **Search** in the header, to search lessons, theory concepts and equations, glossary terms, signals and examples at once. The highlighted result shows its definition, and Enter opens the lesson section, loads the example or adds the signal.
+
+The **Glossary** defines more than 60 terms, and each entry links to the lesson that develops it. In the Studio, the **Theory** button in the monitor bar opens the lesson that explains the active monitor or tool, for example the DFT lesson from **Frequency**, the time–frequency lesson from the spectrogram, or the sampling lesson from **Sampling**. Once you start the course, the Studio header shows your progress and the next lesson.
 
 The lesson content lives in [theory.ts](src/lib/curriculum/theory.ts) and [glossary.ts](src/lib/curriculum/glossary.ts).
 
@@ -82,26 +84,28 @@ Open **Studio → Sampling** to sample the selected continuous-time rack signal.
 | --- | --- | --- |
 | Separate two close tones | **Examples → Beating tones → Frequency** | The peaks at 5 and 6 Hz explain why the combined waveform swells once per second. Open **Local peaks** and select a bin to read its amplitude, or export all bins to CSV. |
 | Follow frequency over time | **Examples → Track a chirp** | Follow the rising band in the spectrogram. Change the frame length and compare how sharply it locates the sweep in time and frequency. |
+| Hear a vowel's formants | **Examples → Vowel /a/ from voice and vocal tract** | Harmonics of 120 Hz rise into humps at 730, 1,090 and 2,440 Hz. Listen at 1×, then move F1 and F2 to 270 Hz and 2,290 Hz to hear "ee". |
+| Find powerline interference | **Examples → ECG with powerline hum** | A sharp line at 50 Hz sits above the heartbeat's harmonics. Set the hum node to 60 Hz, or hide it to see the clean trace. |
 | Follow a computed value to its source | **Examples → Trace an echo** | At n = 5 the direct input is zero. The four-index delay reads the original at n = 1, where the value is 1. The gain of 0.5 produces the output of 0.5. Select **Inspect** beside an input to follow that step. |
 | Measure a transient | **Examples → A decaying oscillation → Measure** | A and B begin one cycle apart. Change a coordinate or click the plot and read the interval RMS, energy, slope and amplitude change. |
 | Test a classification | **Workbench → Analysis** | Read the actual positive/negative coordinate pairs, residuals and tolerance used for parity. The same panel shows the negative-time evidence, energy method and normalization divisor. |
 | Inspect your own data | **Signal library → Import samples** | Paste a column of amplitudes and enter its start index, or open a CSV and choose an amplitude column. The preview shows the index range and first five values before adding an editable node. |
 
-The other examples cover spectral leakage and five-tap smoothing. The **Examples** gallery opens a fresh editable graph. **Undo** returns to the previous experiment. The selected monitor, frequency settings, A/B coordinates and value-trace coordinate travel with the experiment JSON. Older version 1 graphs open with the standard waveform monitor.
+The other examples cover spectral leakage, five-tap smoothing, EEG alpha and beta rhythms, linear and quadratic FM chirps, and a room impulse response. The real-world models are synthetic, built from textbook parameters that each card documents, and every part is an editable node. The **Examples** gallery opens a fresh editable graph. **Undo** returns to the previous experiment. The selected monitor, frequency settings, A/B coordinates and value-trace coordinate travel with the experiment JSON. Older version 1 graphs open with the standard waveform monitor.
 
 ## Studio capabilities
 
-- Twenty-seven generators and paired real/imaginary projections of a complex exponential. Search by waveform or alias, or filter by family. The catalog includes square, sawtooth, triangular and damped oscillators, two-tone signals, Gaussian wave packets, Hann and Hamming windows, indexed sequences, piecewise signals, pulses, chirps and seeded noise.
+- Twenty-eight generators and paired real/imaginary projections of a complex exponential. Search by waveform or alias, or filter by family. The catalog includes square, sawtooth, triangular and damped oscillators, two-tone signals, Gaussian wave packets, Hann and Hamming windows, indexed sequences, piecewise signals, pulses, linear and quadratic chirps and seeded noise.
 - Typed operation graphs support gain, offset, time shift, reversal, time scaling, zero-insertion expansion, sums, differences, products, and even/odd branches. Advanced operations include finite differences, finite-window integration and accumulation, periodic extension, and cropped convolution.
 - Curves, integer stems, overlays, synchronized side-by-side comparisons, independent axes, pan, zoom, amplitude fitting, point inspection, and cursor playback use the same graph.
 - Window energy, mean power, RMS, peak, periodicity, symmetry, support, and signal classification appear alongside the equations. Each analysis names its numerical method and shows evidence behind the result. **Read this signal** in the inspector explains the selected source or operation.
-- The frequency monitor provides one-sided spectra and short-time spectrograms for every selected node. CT spectra use Hz and DT spectra use cycles per sample. Edit the observation interval directly, inspect local peaks, probe a frame or bin, change the analysis window or scale, and export the spectrum. [Frequency conventions](docs/STUDIO_FREQUENCY.md)
+- The frequency monitor provides one-sided spectra and short-time spectrograms for every selected node. CT spectra use Hz and DT spectra use cycles per sample. Edit the observation interval directly, inspect local peaks, probe a frame or bin, choose a rectangular, Hann, Hamming or Blackman window, set the spectrogram's overlap and dB dynamic range, and export the spectrum. [Frequency conventions](docs/STUDIO_FREQUENCY.md)
 - The time monitor includes A/B cursors and a graph trace of the input coordinates that contribute to a value. The comparison view reports RMS and maximum observed differences over its shared axes. [Trace conventions](docs/TRACE.md)
 - Undo/redo, draft autosave, named experiments, validated versioned JSON, and CSV operate locally. A source or intermediate node can be removed after removing its dependents.
 
 ## Learning lab
 
-The 19 interactive lessons progress from signal construction and transformations through systems, CT and DT convolution, differential/difference equations, Fourier representations, DFT/FFT, sampling, modulation, and rational Laplace/Z models. Each lesson includes an experiment, a worked example, a challenge, a knowledge check, and linked prerequisites. Progress is saved in this browser. Foundation experiments open as editable Studio graphs. Compatible Studio nodes are available as inputs in the systems and spectral laboratories.
+The 20 interactive lessons progress from signal construction and transformations through systems, CT and DT convolution, differential/difference equations, Fourier representations, DFT/FFT, time–frequency analysis, sampling, modulation, and rational Laplace/Z models. Each lesson includes an experiment, a worked example, a challenge, a knowledge check, and linked prerequisites. Progress is saved in this browser. Foundation experiments open as editable Studio graphs. Compatible Studio nodes are available as inputs in the systems and spectral laboratories.
 
 The course model is in [lessons.ts](src/lib/curriculum/lessons.ts). See the [curriculum](docs/CURRICULUM.md), [learning objectives](docs/LEARNING_OBJECTIVES.md), and [implementation status](docs/ROADMAP.md).
 

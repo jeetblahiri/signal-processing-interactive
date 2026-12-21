@@ -89,12 +89,18 @@ export default function Learning({
   current,
   initialActivity,
   initialLesson: requestedLesson,
+  initialSection,
+  requestKey = 0,
 }: {
   close: () => void;
   load: (e: Experiment) => void;
   current: Experiment;
   initialActivity?: 'dft-practice' | 'sampling';
   initialLesson?: string;
+  /** Section to scroll to once the requested lesson is showing. */
+  initialSection?: (typeof sections)[number][0];
+  /** Changes with every navigation request, so asking for the open lesson again still scrolls. */
+  requestKey?: number;
 }) {
   const initialLesson =
     initialActivity === 'dft-practice'
@@ -113,7 +119,8 @@ export default function Learning({
     [answer, setAnswer] = useState<number | null>(null),
     [steps, setSteps] = useState<Record<string, number[]>>({}),
     [theoryOpen, setTheoryOpen] = useState(true),
-    [section, setSection] = useState<string>(sections[0][0]);
+    [section, setSection] = useState<string>(sections[0][0]),
+    [pending, setPending] = useState<string | null>(null);
   const anchor = useRef<HTMLDivElement>(null);
   useEffect(() => {
     try {
@@ -125,7 +132,8 @@ export default function Learning({
       setStorageIssue(true);
     }
     setReady(true);
-  }, [initialLesson]);
+    setPending(initialSection ?? null);
+  }, [initialLesson, initialSection, requestKey]);
   useEffect(() => {
     if (ready)
       try {
@@ -150,6 +158,16 @@ export default function Learning({
     previous = lessons[i - 1],
     next = lessons[i + 1];
   const completed = Object.values(progress.records).filter((x) => x.completed).length;
+  // Scroll to a requested section once the requested lesson has rendered.
+  useEffect(() => {
+    if (!ready || !pending || (initialLesson && lesson.id !== initialLesson)) return;
+    if (pending === 'lesson-theory') setTheoryOpen(true);
+    const target = pending;
+    setPending(null);
+    setSection(target);
+    // Clearing `pending` re-runs this effect, so the scroll is not cancelled on cleanup.
+    requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }));
+  }, [ready, pending, lesson.id, initialLesson]);
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
     const targets = sections
