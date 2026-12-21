@@ -1,11 +1,10 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Volume2, Square } from 'lucide-react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { Experiment } from '../../lib/signal-engine/types.ts';
 import {
   activeHarmonics,
-  mixerAudioCycle,
+  mixerAudioRecords,
   mixerCoefficients,
   mixerExperiment,
   mixerPresets,
@@ -15,11 +14,11 @@ import {
   type MixerPreset,
 } from '../../lib/transforms/harmonic-mixer.ts';
 import { LessonChart } from './LessonChart';
+import ListenControls from '../audio/ListenControls';
 import './harmonic-mixer.css';
 
 const show = (v: number) => String(Number(v.toPrecision(4)));
 const pitchFactor = 110;
-type Audition = 'fundamental' | 'mix';
 
 export default function HarmonicMixer({ load }: { load: (exp: Experiment) => void }) {
   const [preset, setPreset] = useState<MixerPreset | 'custom'>('square');
@@ -27,9 +26,6 @@ export default function HarmonicMixer({ load }: { load: (exp: Experiment) => voi
   const [fundamental, setFundamental] = useState(1);
   const [selected, setSelected] = useState(3);
   const [solo, setSolo] = useState<number | null>(null);
-  const [playing, setPlaying] = useState<Audition | null>(null);
-  const [audioError, setAudioError] = useState('');
-  const audio = useRef<AudioContext | null>(null);
   const partial = partials[selected - 1];
   const active = useMemo(() => activeHarmonics(partials, solo), [partials, solo]);
   const summed = useMemo(() => mixerCoefficients(active), [active]);
@@ -43,73 +39,16 @@ export default function HarmonicMixer({ load }: { load: (exp: Experiment) => voi
   const degrees = Math.abs(partial.phase);
   const angle = degrees === 90 ? 'π/2' : degrees === 180 ? 'π' : degrees + 'π/180';
 
-  function closeAudio() {
-    const context = audio.current;
-    audio.current = null;
-    if (context && context.state !== 'closed') void context.close().catch(() => {});
-  }
-
-  useEffect(() => closeAudio, []);
-
-  function stop() {
-    closeAudio();
-    setPlaying(null);
-    setAudioError('');
-  }
-
   function edit(change: Partial<MixerHarmonic>) {
-    stop();
     setPreset('custom');
     setPartials((items) => items.map((h) => (h.order === selected ? { ...h, ...change } : h)));
   }
 
   function choosePreset(value: MixerPreset) {
-    stop();
     setPreset(value);
     setPartials(presetHarmonics(value));
     setSelected(value === 'pure' ? 1 : value === 'pair' ? 2 : 3);
     setSolo(null);
-  }
-
-  async function listen(kind: Audition) {
-    stop();
-    if (typeof window.AudioContext !== 'function') {
-      setAudioError('Audio playback is unavailable in this browser.');
-      return;
-    }
-    let context: AudioContext | undefined;
-    try {
-      context = new AudioContext();
-      audio.current = context;
-      setPlaying(kind);
-      await context.resume();
-      if (audio.current !== context) return;
-      const cycle = mixerAudioCycle(kind === 'mix' ? active : [partials[0]], partials);
-      const buffer = context.createBuffer(1, cycle.length, context.sampleRate);
-      buffer.getChannelData(0).set(cycle);
-      const source = context.createBufferSource();
-      const envelope = context.createGain();
-      source.buffer = buffer;
-      source.loop = true;
-      source.playbackRate.value = (pitchFactor * fundamental * cycle.length) / context.sampleRate;
-      const start = context.currentTime;
-      const end = start + 1.5;
-      envelope.gain.setValueAtTime(0, start);
-      envelope.gain.linearRampToValueAtTime(1, start + 0.015);
-      envelope.gain.setValueAtTime(1, end - 0.04);
-      envelope.gain.linearRampToValueAtTime(0, end);
-      source.connect(envelope);
-      envelope.connect(context.destination);
-      source.onended = () => {
-        if (audio.current === context) stop();
-      };
-      source.start(start);
-      source.stop(end);
-    } catch {
-      if (context && audio.current !== context) return;
-      stop();
-      setAudioError('Playback could not start. Try the audio control again.');
-    }
   }
 
   return (
@@ -144,10 +83,7 @@ export default function HarmonicMixer({ load }: { load: (exp: Experiment) => voi
             <select
               aria-label="Mixer fundamental frequency"
               value={fundamental}
-              onChange={(e) => {
-                stop();
-                setFundamental(Number(e.target.value));
-              }}
+              onChange={(e) => setFundamental(Number(e.target.value))}
             >
               {[0.5, 1, 2, 4].map((f) => (
                 <option key={f} value={f}>
@@ -248,7 +184,6 @@ export default function HarmonicMixer({ load }: { load: (exp: Experiment) => voi
             aria-label="Solo harmonic"
             aria-pressed={solo === selected}
             onClick={() => {
-              stop();
               if (partial.muted) edit({ muted: false });
               setSolo(solo === selected ? null : selected);
             }}
@@ -287,46 +222,48 @@ export default function HarmonicMixer({ load }: { load: (exp: Experiment) => voi
           </p>
         )}
       </div>
+      <ListenControls
+        className="hm-listen"
+        tracks={[
+          {
+            key: 'fundamental',
+            label: 'fundamental',
+            disabled: partials[0].amplitude === 0 ? 'The fundamental has zero amplitude.' : undefined,
+          },
+          {
+            key: 'mix',
+            label: 'mix',
+            disabled: active.length ? undefined : 'Every harmonic is muted or silent.',
+          },
+        ]}
+        resetKey={JSON.stringify([partials, fundamental, solo])}
+        render={(keys) =>
+          mixerAudioRecords(
+            partials,
+            active,
+            fundamental,
+            keys as ('fundamental' | 'mix')[],
+            pitchFactor,
+          )
+        }
+        note={
+          <>
+            Audio plays the waveform {pitchFactor}× faster for 1.5 seconds. The {show(fundamental)} Hz
+            fundamental sounds at {show(fundamental * pitchFactor)} Hz. Change a harmonic&apos;s phase
+            and listen again: the shape changes, but the sound barely does, because the ear mostly hears
+            the magnitude of each steady harmonic.
+          </>
+        }
+      />
       <div className="hm-footer">
-        <div className="hm-audio">
-          <button
-            type="button"
-            disabled={partials[0].amplitude === 0}
-            aria-pressed={playing === 'fundamental'}
-            onClick={() => void listen('fundamental')}
-          >
-            <Volume2 size={15} /> Hear fundamental
-          </button>
-          <button
-            type="button"
-            disabled={!active.length}
-            aria-pressed={playing === 'mix'}
-            onClick={() => void listen('mix')}
-          >
-            <Volume2 size={15} /> Hear mix
-          </button>
-          {playing && (
-            <button type="button" onClick={stop}>
-              <Square size={13} /> Stop audio
-            </button>
-          )}
-        </div>
         <button
           type="button"
           className="hm-open"
-          onClick={() => {
-            stop();
-            load(mixerExperiment(partials, fundamental, solo));
-          }}
+          onClick={() => load(mixerExperiment(partials, fundamental, solo))}
         >
           Open mix in Studio
         </button>
       </div>
-      <p className="hm-note">
-        Audio plays the waveform {pitchFactor}× faster for 1.5 seconds. The {show(fundamental)} Hz
-        fundamental sounds at {show(fundamental * pitchFactor)} Hz.
-      </p>
-      {audioError && <p role="status">{audioError}</p>}
     </section>
   );
 }

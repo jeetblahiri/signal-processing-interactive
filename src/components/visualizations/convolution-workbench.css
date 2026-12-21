@@ -461,3 +461,27 @@
   font: 0.78rem/1.45 var(--mono, monospace);
   color: #453f54;
 }
+.cv-plot {
+  transition: box-shadow 0.15s;
+}
+.cv-plot.is-focused {
+  box-shadow:
+    0 0 0 2px #f08a24,
+    0 0 0 6px rgba(240, 138, 36, 0.22);
+}
+.cv-plot .cv-focus {
+  margin-left: 8px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #2a2433;
+  border: 1px solid #f08a24;
+  color: #ffd3a3;
+  font-size: 0.68rem;
+  font-weight: 650;
+}
+.cv-plot .cv-trace-dim {
+  opacity: 0.25;
+}
+.cv-plot .cv-trace-focus path {
+  stroke-width: 3.4;
+}

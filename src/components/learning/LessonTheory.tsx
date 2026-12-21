@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { DeeperQuestion, LessonTheory } from '../../lib/curriculum/theory';
+import { stripSymbols, symbolTags } from '../../lib/curriculum/symbols';
 import { MathText } from './MathText';
 import './lesson-theory.css';
 
@@ -65,10 +66,20 @@ export function TheoryPrimer({
               ))}
             </div>
             <div className="equations" aria-label="Key equations">
+              {theory.equations.some((e) => symbolTags(e.expr + ' ' + (e.note ?? '')).length > 0) && (
+                <p className="symbol-hint">
+                  Highlighted symbols are linked to the experiment below. Point at one to light up what
+                  it shows, or click or tap it to keep the highlight while you scroll.
+                </p>
+              )}
               {theory.equations.map((e) => (
                 <figure className="equation-card" key={e.label}>
                   <figcaption>{e.label}</figcaption>
-                  <div className="eq" role="math" aria-label={e.expr}>
+                  <div
+                    className="eq"
+                    role={symbolTags(e.expr).length ? 'group' : 'math'}
+                    aria-label={stripSymbols(e.expr)}
+                  >
                     <MathText text={e.expr} />
                   </div>
                   {e.note && (

@@ -14,6 +14,7 @@
 | Complex transforms | Laplace and Z planes, coefficient editing, draggable roots, configurable ROCs, stability, impulse and Fourier responses | Rational transforms, repeated poles, reductions, sidedness and frequency-boundary cases |
 | Course integration | Nineteen lessons, prerequisite navigation, original challenges, knowledge checks, saved progress and shared Studio inputs | Course integrity and interaction tests |
 | Packaging | Next.js static export and offline HTML entry from the same source | Production build and end-to-end Chromium workflow |
+| Listening and direct manipulation | Web Audio playback with A/B comparison in the Studio, harmonic mixer, sampling lab and equations lab; draggable poles and zeros with live phase and group delay; linked crosshairs across views; equation symbols that highlight plot features | Pitch, alias, filter-gain and group-delay fixtures; DOM tests with a fake audio context and keyboard pole dragging |
 
 ## Scope for future development
 

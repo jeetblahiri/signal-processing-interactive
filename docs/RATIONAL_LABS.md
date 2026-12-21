@@ -12,6 +12,10 @@ The ROC excludes each surviving pole. In continuous time its boundaries depend o
 
 For a conjugate pair σ ± jωd, the CT display reports the natural frequency √(σ² + ωd²) and damping ratio −σ/√(σ² + ωd²). The DT display reports pole radius and angle. Changing the coefficients recalculates both roots. The model cancels exactly coincident pole–zero factors before assigning ROC and stability. Statements about stability concern the input–output transfer function.
 
+## Direct manipulation
+
+Drag any pole or zero, or focus it and use the arrow keys. A conjugate partner follows its root. Roots snap to 0.01. The plane shades the region of convergence and reports BIBO stability as the roots move, and the impulse response updates on every frame. While the system is stable, a frequency probe ◆ sits on the jω-axis or the unit circle, with a vector from every root to it. |H| is the gain times the product of zero-vector lengths divided by the product of pole-vector lengths. ∠H is the sum of zero-vector angles minus the sum of pole-vector angles. The magnitude, unwrapped phase and group delay charts share the probe and a hover cursor, and a pole pair near the axis shows up as a peak in |H| and in the delay at the same frequency.
+
 ## Reproducible experiments
 
 | Choice | Validated consequence |
@@ -24,7 +28,7 @@ For a conjugate pair σ ± jωd, the CT display reports the natural frequency �
 | DT repeated poles 0.55, or the pair 0.5 ± 0.55j | The causal inverse satisfies the denominator's difference equation on n ≥ 2 |
 | DT outward pole 1.3 cancelled by a zero 1.3 | Reduced transfer has its remaining pole at 0.5 and a stable outer ROC |
 
-Use `node --test tests/rational.test.ts` to repeat the analytic, bilateral summation, cancellation, boundary, and coefficient checks.
+Use `node --test tests/rational.test.ts` to repeat the analytic, bilateral summation, cancellation, boundary, and coefficient checks. `tests/rational-phase.test.ts` checks phase and group delay against −atan ω, the first-order DT delay formula and a numerical derivative.
 
 ## Scope and reading
 

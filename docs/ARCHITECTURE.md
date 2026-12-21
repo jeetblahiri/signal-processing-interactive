@@ -14,6 +14,8 @@ A version 1 experiment stores domain, viewport, selected node, graph order and p
 | Workspace state | `src/lib/workspace/model.ts` | Immutable graph edits, grouped parameter history, undo/redo, selections, visibility and domain changes |
 | Persistence | `src/lib/workspace/persistence.ts` | Versioned schema, storage adapter, named records, autosave and portable data files |
 | Course and progression | `src/lib/curriculum/`, `src/components/learning/` | A prerequisite graph and progress records, with the shared engine and numerical scenarios behind each experiment |
+| Listening | `src/lib/audio/`, `src/components/audio/` | Pure playback mapping, normalization and clip sources; one shared Web Audio player; the Listen panel |
+| Linked views | `src/components/visualizations/LinkedCursor.tsx`, `src/components/learning/SymbolFocus.tsx`, `src/lib/curriculum/symbols.ts` | Shared hover cursors between plots, and equation symbols that highlight plot features |
 
 ## Entry points
 
@@ -63,3 +65,17 @@ The harmonic mixer in `transforms/harmonic-mixer.ts` maps real harmonics to conj
 ## Sampling and reconstruction
 
 `transforms/sampling-lab.ts` acquires a finite record from a tone or compiled CT graph, computes its one-sided amplitude spectrum, and reconstructs the input using sinc, linear or hold interpolation. Prediction grading uses the folded frequency for recognized tones and the measured peak bin for general records. `SamplingWorkbench` is the shared Studio and lesson view. `workspace/sampling.ts` carries acquisition and reconstruction settings between the two and resolves their input against the experiment graph.
+
+## Listening
+
+`src/lib/audio/render.ts` turns a signal into audio samples: the playback mapping, mean removal, a shared gain for clips compared together, fades and the soft-clip curve. `sources.ts` builds clips from a Studio graph node, the sampling lab, the harmonic mixer and the equations lab, reusing the labs' own solvers. Neither file touches the Web Audio API, so the tests check pitch, aliasing and filter gain on plain arrays. `player.ts` holds one `AudioContext` for the whole app, routes every clip through a volume gain and a soft-clip wave shaper, and plays one owner's clips at a time. `ListenControls` stops playback when its signal changes, when it unmounts and when the page is hidden. The volume persists in local storage.
+
+## Linked cursors and tagged symbols
+
+A `CursorLink` provider holds one hover value per named axis, such as `time`, `frequency`, `tau` or `omega`, and coalesces updates to one render per animation frame. `LessonChart`, `Waveform` and `ConvolutionPlot` accept a `link` axis. The Studio's Compare dialog, the spectrogram (record strip, heatmap and frame spectrum), the convolution input and product panels, and the rational lab's magnitude, phase and delay charts are linked.
+
+Theory strings tag symbols as `[[id:text]]`. `symbols.ts` parses tags and lists the tags each lesson's experiment can show. A test fails if a lesson uses a tag its experiment cannot show. `MathText` renders a tag as a focusable control inside a `SymbolFocus` provider. Hover or focus highlights the matching feature, and a click pins it. `Waveform` draws bands and levels, `PolePlane` rings poles, zeros or the probe and emphasizes the boundary or region of convergence, and `LessonChart` and `ConvolutionPlot` outline the chart or trace named by the tag.
+
+## Pole–zero plane
+
+`src/components/visualizations/PolePlane.tsx` is the shared s-plane and z-plane. It draws the region of convergence in green when it is stable and amber when it is not, the stability boundary, conjugate links, and vectors from every root to the frequency probe. Pointer moves are coalesced to one update per animation frame, and draggable roots also move with the arrow keys (Shift for five steps). The rational labs edit their roots directly. The equations lab maps a dragged root back to its parameters through `src/lib/systems/pole-map.ts`: τ = −1/σ for a first-order system, ω₀ = |s| and ζ = −σ/|s| for a second-order pair, or the real coefficients a and b in discrete time.

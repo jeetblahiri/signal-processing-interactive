@@ -20,6 +20,8 @@ Continuous examples are a first-order low-pass and a second-order oscillator. Th
 
 The discrete recurrence uses one or two real poles, with explicit previous output samples as initial conditions. Its zero-state impulse response uses the discrete unit impulse. Poles on or outside the unit circle disable the interpretation as a BIBO-stable steady-state frequency response.
 
+The equations lab also draws its poles on the s-plane or z-plane. Dragging a pole edits the equation: a first-order CT pole at σ sets τ = −1/σ, and a second-order pair sets ω₀ and ζ, with a pair near the real axis read as critical damping. In discrete time the real poles are the coefficients a and b. **Listen to the filter** plays a listening input and the zero-state output, one after the other for A/B comparison. White noise through a low-pass loses its hiss, and a DT pole near −1 brings out the highest frequencies.
+
 The two-block editor supports cascade, parallel addition and negative feedback with a one-step return delay. Discrete blocks provide gain, delay, accumulation and backward difference. Sampled continuous blocks use a gain, trapezoidal integration and backward differentiation. These sampled blocks start with zero history. The derivative's first displayed value is set to zero.
 
 The tests check nonzero origins, each discrete convolution frame, finite convolution identities, triangle overlap, a causal exponential pair, counterexamples for the property tests, analytic continuous responses across damping regimes, recurrence pole powers and block connections.

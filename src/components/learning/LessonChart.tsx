@@ -1,6 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { Point } from '../../lib/signal-engine/types';
-import { readable, ticks } from '../visualizations/viewport';
+import { linkedCoordinate, readable, ticks } from '../visualizations/viewport';
+import { useLinkedCursor } from '../visualizations/LinkedCursor';
+import { symbolLabels } from '../../lib/curriculum/symbols';
+import { useFocusedSymbol } from './SymbolFocus';
 import './lesson-chart.css';
 export type LessonSeries = {
   label: string;
@@ -10,6 +13,7 @@ export type LessonSeries = {
   wrapPeriod?: number;
 };
 type Selection = { x: number; step: number; label: string; select: (x: number) => void };
+export type ChartBand = { from: number; to: number; color?: string; label?: string };
 export type ChartProps = {
   title: string;
   xLabel: string;
@@ -17,6 +21,12 @@ export type ChartProps = {
   yLabel?: string;
   series: LessonSeries[];
   selection?: Selection;
+  /** Share the hover cursor with other charts on the same axis inside a CursorLink. */
+  link?: string;
+  /** Shaded x-intervals drawn behind the traces. */
+  bands?: ChartBand[];
+  /** Equation symbols this chart shows; pointing at one in the theory outlines the chart. */
+  symbols?: readonly string[];
 };
 const palette = ['#b49bff', '#68dccb', '#ffbd80', '#ff98c1', '#77bafa', '#c6df86'];
 const fallbackSize = { width: 760, height: 218 };
@@ -48,9 +58,14 @@ export function LessonChart({
   yLabel = 'Amplitude',
   series,
   selection,
+  link,
+  bands = [],
+  symbols,
 }: ChartProps) {
+  const focused = useFocusedSymbol(symbols);
   const clip = useId().replace(/[^a-z0-9-]/gi, '');
   const [probe, setProbe] = useState<number | null>(null);
+  const linked = useLinkedCursor(link);
   const svg = useRef<SVGSVGElement>(null);
   const [size, setSize] = useState(fallbackSize);
   useEffect(() => {
@@ -121,24 +136,28 @@ export function LessonChart({
   const R = Math.max(18, endLabel);
   const sx = (x: number) => L + ((x - xmin) / (xmax - xmin)) * (W - L - R),
     sy = (y: number) => T + (1 - (y - ymin) / (ymax - ymin)) * (H - T - B);
-  const pos = (e: PointerEvent<SVGSVGElement>) => {
+  const xAt = (e: PointerEvent<SVGSVGElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
-    if (r.width <= 0) return;
-    const change = selection?.select ?? setProbe;
-    change(
-      Math.max(
-        xmin,
-        Math.min(
-          xmax,
-          xmin + ((((e.clientX - r.left) * W) / r.width - L) / (W - L - R)) * (xmax - xmin),
-        ),
-      ),
+    if (r.width <= 0) return null;
+    return Math.max(
+      xmin,
+      Math.min(xmax, xmin + ((((e.clientX - r.left) * W) / r.width - L) / (W - L - R)) * (xmax - xmin)),
     );
   };
-  const p = selection?.x ?? (probe === null ? null : Math.max(xmin, Math.min(xmax, probe)));
+  const hoverAt = (x: number | null) => {
+    setProbe(x);
+    linked?.set(x);
+  };
+  const local = probe === null ? null : Math.max(xmin, Math.min(xmax, probe));
+  const hover =
+    local ?? (linked && !linked.own ? linkedCoordinate(linked.value, xmin, xmax, integerStems) : null);
+  const p = selection?.x ?? hover;
   return (
-    <figure className="lesson-chart">
-      <figcaption>{title}</figcaption>
+    <figure className={'lesson-chart' + (focused ? ' is-focused' : '')}>
+      <figcaption>
+        {title}
+        {focused && <span className="lc-focus">{symbolLabels[focused]}</span>}
+      </figcaption>
       <div className="lc-top">
         <span>{yLabel}</span>
         <div>
@@ -161,12 +180,22 @@ export function LessonChart({
         aria-valuemin={selection ? xmin : undefined}
         aria-valuemax={selection ? xmax : undefined}
         aria-valuenow={selection?.x}
-        onPointerDown={selection ? pos : undefined}
+        onPointerDown={
+          selection
+            ? (event) => {
+                const x = xAt(event);
+                if (x !== null) selection.select(x);
+              }
+            : undefined
+        }
         onPointerMove={(event) => {
-          if (!selection || event.buttons === 1) pos(event);
+          const x = xAt(event);
+          if (x === null) return;
+          if (selection && event.buttons === 1) selection.select(x);
+          else hoverAt(x);
         }}
-        onPointerLeave={() => setProbe(null)}
-        onBlur={() => setProbe(null)}
+        onPointerLeave={() => hoverAt(null)}
+        onBlur={() => hoverAt(null)}
         onKeyDown={(e) => {
           if (
             selection &&
@@ -185,7 +214,7 @@ export function LessonChart({
           }
           if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
             e.preventDefault();
-            setProbe(
+            hoverAt(
               Math.max(
                 xmin,
                 Math.min(
@@ -224,6 +253,19 @@ export function LessonChart({
           </text>
         ))}
         <g clipPath={'url(#' + clip + ')'}>
+          {bands.map((b, i) => (
+            <rect
+              key={'band' + i}
+              className="lc-band"
+              x={Math.min(sx(b.from), sx(b.to))}
+              y={T}
+              width={Math.max(1.5, Math.abs(sx(b.to) - sx(b.from)))}
+              height={H - T - B}
+              fill={b.color ?? '#b49bff'}
+            >
+              {b.label && <title>{b.label}</title>}
+            </rect>
+          ))}
           {series.map((s, i) => {
             let pen = false;
             let previousY = NaN;
@@ -261,12 +303,15 @@ export function LessonChart({
             );
           })}
           {p !== null && <path d={`M${sx(p)} ${T}V${H - B}`} stroke="#e5e4f2" strokeDasharray="3 3" />}
+          {selection && hover !== null && (
+            <path className="lc-hover" d={`M${sx(hover)} ${T}V${H - B}`} strokeDasharray="2 4" />
+          )}
         </g>
       </svg>
-      {p !== null && !selection && (
-        <div className="lc-inspect">
+      {hover !== null && (
+        <div className={'lc-inspect' + (local === null ? ' is-linked' : '')}>
           {series.map((s, i) => {
-            const q = nearest(s.points, p);
+            const q = nearest(s.points, hover);
             return q ? (
               <span key={i}>
                 {s.label} ({readable(q.x)}, {readable(q.y)})

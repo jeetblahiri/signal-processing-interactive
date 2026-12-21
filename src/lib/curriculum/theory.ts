@@ -49,10 +49,10 @@ export const theory: Record<string, LessonTheory> = {
       },
     ],
     equations: [
-      { expr: 'x(t) = A sin(2πft + φ)', label: 'General sinusoid', note: 'A amplitude · f frequency (Hz) · φ phase (rad)' },
-      { expr: 'T = 1/f,   ω = 2πf', label: 'Period and angular frequency', note: 'ω is measured in rad/s' },
-      { expr: 'Δt = φ / (2πf)', label: 'Time slide produced by phase', note: 'Positive φ moves the waveform earlier (left)' },
-      { expr: 'P = A²/2,   x_rms = A/√2', label: 'Average power and RMS' },
+      { expr: 'x(t) = [[amplitude:A]] sin(2π[[period:f]]t + [[phase:φ]])', label: 'General sinusoid', note: '[[amplitude:A]] amplitude · [[period:f]] frequency (Hz) · [[phase:φ]] phase (rad)' },
+      { expr: '[[period:T = 1/f]],   ω = 2πf', label: 'Period and angular frequency', note: 'ω is measured in rad/s' },
+      { expr: '[[phase:Δt = φ / (2πf)]]', label: 'Time slide produced by phase', note: 'Positive φ moves the waveform earlier (left)' },
+      { expr: 'P = A²/2,   [[rms:x_rms = A/√2]]', label: 'Average power and RMS' },
     ],
     steps: [
       'Set Frequency to 2 Hz. Count the peaks between t = 0 and t = 1 s and confirm they are 0.5 s apart.',
@@ -487,7 +487,7 @@ export const theory: Record<string, LessonTheory> = {
       },
     ],
     equations: [
-      { expr: 'y(t) = ∫ x(τ) h(t − τ) dτ', label: 'Convolution integral' },
+      { expr: '[[output:y(t)]] = ∫ [[input:x(τ)]] [[kernel:h(t − τ)]] dτ', label: 'Convolution integral', note: 'The output at t is the area under the [[product:pointwise product]]' },
       { expr: 'x * h = h * x', label: 'Commutativity' },
       { expr: 'x(t) * δ(t − t₀) = x(t − t₀)', label: 'Convolving with a shifted impulse' },
       { expr: 'supp y ⊆ [a₁ + a₂, b₁ + b₂]', label: 'Output support', note: 'for x on [a₁, b₁] and h on [a₂, b₂]' },
@@ -558,7 +558,7 @@ export const theory: Record<string, LessonTheory> = {
       },
     ],
     equations: [
-      { expr: 'y[n] = Σₖ x[k] h[n − k]', label: 'Convolution sum' },
+      { expr: '[[output:y[n]]] = Σₖ [[input:x[k]]] [[kernel:h[n − k]]]', label: 'Convolution sum', note: 'Each output sample adds up the [[product:pointwise product]] at one shift n' },
       { expr: 'L_y = L_x + L_h − 1', label: 'Output length' },
       { expr: 'n₀(y) = n₀(x) + n₀(h)', label: 'First output index' },
       { expr: 'x[n] * δ[n − k] = x[n − k]', label: 'Shifting with an impulse' },
@@ -633,10 +633,10 @@ export const theory: Record<string, LessonTheory> = {
       },
     ],
     equations: [
-      { expr: 'y[n] = a·y[n−1] + x[n]', label: 'First-order recursion' },
-      { expr: 'h[n] = aⁿ u[n]', label: 'Its impulse response', note: 'stable if and only if |a| < 1' },
+      { expr: 'y[n] = [[pole:a]]·y[n−1] + x[n]', label: 'First-order recursion', note: 'the feedback coefficient a is the pole of H(z) = z/(z − a)' },
+      { expr: '[[impulse:h[n] = aⁿ u[n]]]', label: 'Its impulse response', note: 'stable if and only if [[boundary:|a| < 1]]' },
       { expr: 'τ·dy/dt + y(t) = x(t)', label: 'First-order CT system' },
-      { expr: 'h(t) = (1/τ) e^{−t/τ} u(t)', label: 'CT impulse response' },
+      { expr: '[[impulse:h(t) = (1/τ) e^{−t/τ} u(t)]]', label: 'CT impulse response', note: 'one [[pole:pole at s = −1/τ]]' },
     ],
     steps: [
       'Switch Time domain to Discrete time with Pole a = 0.7. Read the impulse response: 1, 0.7, 0.49, and so on.',
@@ -1230,9 +1230,9 @@ export const theory: Record<string, LessonTheory> = {
     ],
     equations: [
       { expr: 'X(s) = ∫ x(t) e^{−st} dt,   s = σ + jω', label: 'Laplace transform' },
-      { expr: 'e^{−at}u(t) ⟷ 1/(s + a),   Re(s) > −a', label: 'Right-sided pair' },
-      { expr: '−e^{−at}u(−t) ⟷ 1/(s + a),   Re(s) < −a', label: 'Left-sided pair' },
-      { expr: 'X(jω) = X(s)|_{s = jω}', label: 'Fourier as a slice', note: 'valid when the jω axis lies in the ROC' },
+      { expr: '[[impulse:e^{−at}u(t)]] ⟷ 1/([[pole:s + a]]),   [[roc:Re(s) > −a]]', label: 'Right-sided pair' },
+      { expr: '[[impulse:−e^{−at}u(−t)]] ⟷ 1/([[pole:s + a]]),   [[roc:Re(s) < −a]]', label: 'Left-sided pair' },
+      { expr: 'X(jω) = X(s)|_{s = jω}', label: 'Fourier as a slice', note: 'valid when the [[boundary:jω axis]] lies in the [[roc:ROC]]' },
     ],
     steps: [
       'With First order · real pole at −1, select the right-sided ROC. The impulse response is a decaying causal exponential.',
@@ -1305,8 +1305,8 @@ export const theory: Record<string, LessonTheory> = {
     ],
     equations: [
       { expr: 'X(z) = Σₙ x[n] z^{−n}', label: 'Z-transform' },
-      { expr: 'aⁿu[n] ⟷ z/(z − a),   |z| > |a|', label: 'Right-sided pair' },
-      { expr: '−aⁿu[−n−1] ⟷ z/(z − a),   |z| < |a|', label: 'Left-sided pair' },
+      { expr: '[[impulse:aⁿu[n]]] ⟷ z/(z − [[pole:a]]),   [[roc:|z| > |a|]]', label: 'Right-sided pair' },
+      { expr: '[[impulse:−aⁿu[−n−1]]] ⟷ z/(z − [[pole:a]]),   [[roc:|z| < |a|]]', label: 'Left-sided pair', note: 'the DTFT exists when the [[boundary:unit circle]] lies in the ROC' },
       { expr: 'x[n − 1] ⟷ z⁻¹ X(z)', label: 'Unit delay' },
     ],
     steps: [
@@ -1379,10 +1379,10 @@ export const theory: Record<string, LessonTheory> = {
       },
     ],
     equations: [
-      { expr: 'H(s) = K ∏(s − zᵢ) / ∏(s − pᵢ)', label: 'Rational system' },
-      { expr: '|H(jω)| = |K| ∏|jω − zᵢ| / ∏|jω − pᵢ|', label: 'Gain from distances' },
-      { expr: 'p = σ ± jω_d  ⇒  h(t) ∝ e^{σt} cos(ω_d t)', label: 'Response of a pole pair' },
-      { expr: 'Re pᵢ < 0 (CT),   |pᵢ| < 1 (DT)', label: 'Causal stability' },
+      { expr: 'H(s) = K ∏(s − [[zero:zᵢ]]) / ∏(s − [[pole:pᵢ]])', label: 'Rational system' },
+      { expr: '[[gain:|H(jω)|]] = |K| ∏|[[probe:jω]] − [[zero:zᵢ]]| / ∏|[[probe:jω]] − [[pole:pᵢ]]|', label: 'Gain from distances' },
+      { expr: '[[pole:p = σ ± jω_d]]  ⇒  [[impulse:h(t) ∝ e^{σt} cos(ω_d t)]]', label: 'Response of a pole pair' },
+      { expr: '[[boundary:Re pᵢ < 0]] (CT),   [[boundary:|pᵢ| < 1]] (DT)', label: 'Causal stability' },
     ],
     steps: [
       'With the conjugate pair, drag Pole real part toward 0. The impulse response rings longer and the frequency peak sharpens.',

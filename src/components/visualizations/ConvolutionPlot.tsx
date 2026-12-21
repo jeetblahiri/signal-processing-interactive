@@ -2,7 +2,10 @@
 
 import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import type { Point } from '../../lib/signal-engine/types.ts';
-import { readable, ticks } from './viewport.ts';
+import { linkedCoordinate, nearestIndex, readable, ticks } from './viewport.ts';
+import { useLinkedCursor } from './LinkedCursor';
+import { useFocusedSymbol } from '../learning/SymbolFocus';
+import { symbolLabels } from '../../lib/curriculum/symbols';
 
 export const scopeColors = {
   input: '#70ddd0',
@@ -17,6 +20,8 @@ type Trace = {
   color: string;
   points: Point[];
   style?: 'signed-positive' | 'signed-negative' | 'kernel' | 'points';
+  /** Equation symbol for this trace, such as 'input' or 'kernel'. */
+  symbol?: string;
 };
 type Slide = {
   value: number;
@@ -38,6 +43,10 @@ type Props = {
   marker?: Point;
   slide?: Slide;
   hint?: string;
+  /** Share a hover cursor with plots on the same axis inside a CursorLink. */
+  link?: string;
+  /** Equation symbol for the whole plot, such as 'product' or 'output'. */
+  symbol?: string;
 };
 
 export function amplitudeRange(points: Point[]): [number, number] {
@@ -93,8 +102,15 @@ export default function ConvolutionPlot({
   marker,
   slide,
   hint,
+  link,
+  symbol,
 }: Props) {
   const figure = useRef<HTMLElement>(null);
+  const symbols = [symbol, ...traces.map((t) => t.symbol)].filter((t): t is string => !!t);
+  const focus = useFocusedSymbol(symbols);
+  const focusWhole = focus !== null && focus === symbol;
+  const linked = useLinkedCursor(link);
+  const [hover, setHover] = useState<number | null>(null);
   const [width, setWidth] = useState(540);
   const drag = useRef<{ id: number; x: number; start: number; perPixel: number } | null>(null);
   const clip = useId().replace(/[^a-z0-9-]/gi, '');
@@ -135,17 +151,53 @@ export default function ConvolutionPlot({
   const baseline = sy(0).toFixed(2);
   function move(event: PointerEvent<SVGSVGElement>) {
     const active = drag.current;
-    if (!active || !slide || active.id !== event.pointerId) return;
-    slide.onChange(active.start + (event.clientX - active.x) * active.perPixel);
+    if (active && slide && active.id === event.pointerId) {
+      slide.onChange(active.start + (event.clientX - active.x) * active.perPixel);
+      return;
+    }
+    if (!link) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width) return;
+    const raw =
+      xmin + ((((event.clientX - rect.left) * W) / rect.width - left) / (right - left)) * (xmax - xmin);
+    const x = linkedCoordinate(raw, bounds[0], bounds[1], discrete);
+    setHover(x);
+    linked?.set(x);
   }
+  function leave() {
+    setHover(null);
+    linked?.set(null);
+  }
+  const shown =
+    hover ??
+    (linked && !linked.own ? linkedCoordinate(linked.value, bounds[0], bounds[1], discrete) : null);
+  const readings =
+    shown === null
+      ? []
+      : traces
+          .filter((t, i) => traces.findIndex((o) => o.points === t.points) === i)
+          .map((t) => {
+            const i = nearestIndex(
+              t.points.map((p) => p.x),
+              shown,
+            );
+            const p = t.points[i];
+            const label =
+              t.style === 'signed-positive' || t.style === 'signed-negative' ? 'Product' : t.label;
+            return p && Number.isFinite(p.y) ? label + ' = ' + readable(p.y, 4) : null;
+          })
+          .filter(Boolean);
   function end(event: PointerEvent<SVGSVGElement>) {
     if (drag.current?.id === event.pointerId) drag.current = null;
   }
 
   return (
-    <figure className="cv-plot" ref={figure} aria-label={title}>
+    <figure className={'cv-plot' + (focusWhole ? ' is-focused' : '')} ref={figure} aria-label={title}>
       <figcaption>
-        <strong>{title}</strong>
+        <strong>
+          {title}
+          {focus && <span className="cv-focus">{symbolLabels[focus]}</span>}
+        </strong>
         <span className="cv-legend">
           {traces.map((trace) => (
             <span key={trace.label}>
@@ -184,6 +236,7 @@ export default function ConvolutionPlot({
           event.currentTarget.setPointerCapture(event.pointerId);
         }}
         onPointerMove={move}
+        onPointerLeave={leave}
         onPointerUp={end}
         onPointerCancel={end}
         onLostPointerCapture={end}
@@ -256,7 +309,18 @@ export default function ConvolutionPlot({
                 ? ''
                 : linePaths(points, sx, sy, false);
             return (
-              <g key={trace.label} stroke={trace.color} fill={trace.color}>
+              <g
+                key={trace.label}
+                stroke={trace.color}
+                fill={trace.color}
+                className={
+                  focus && !focusWhole
+                    ? trace.symbol === focus
+                      ? 'cv-trace-focus'
+                      : 'cv-trace-dim'
+                    : undefined
+                }
+              >
                 {signed && !discrete && (
                   <path d={linePaths(points, sx, sy, true)} stroke="none" fillOpacity=".23" />
                 )}
@@ -290,13 +354,25 @@ export default function ConvolutionPlot({
               strokeDasharray="3 3"
             />
           )}
+          {shown !== null && (
+            <path
+              className="cv-hover"
+              d={'M' + sx(shown) + ',' + top + 'V' + bottom}
+              stroke="#ffd59c"
+              strokeDasharray="2 3"
+            />
+          )}
           {marker && Number.isFinite(marker.y) && (
             <circle cx={sx(marker.x)} cy={sy(marker.y)} r={4} fill={scopeColors.output} stroke="#fff" />
           )}
         </g>
       </svg>
       <div className="cv-axis">
-        <span>{hint}</span>
+        <span>
+          {shown !== null && readings.length
+            ? (discrete ? 'k = ' : 'τ = ') + readable(shown, 4) + ' · ' + readings.join(' · ')
+            : hint}
+        </span>
         {axis}
       </div>
     </figure>

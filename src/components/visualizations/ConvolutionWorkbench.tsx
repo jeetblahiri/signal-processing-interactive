@@ -22,6 +22,7 @@ import {
 } from '../../lib/signal-engine/convolution-workbench.ts';
 import { predictionNumber } from '../../lib/signal-engine/prediction-number.ts';
 import { readable } from './viewport.ts';
+import { CursorLink } from './LinkedCursor';
 import ConvolutionPlot, { amplitudeRange, scopeColors } from './ConvolutionPlot';
 import './convolution-workbench.css';
 
@@ -502,87 +503,94 @@ function Session({
           </div>
         </div>
       )}
-      <div className="cv-scope">
-        <ConvolutionPlot
-          title="Inputs and kernel"
-          axis={coords.axis}
-          bounds={bounds}
-          discrete={discrete}
-          highlight={slide ? highlight : undefined}
-          hint={
-            orientation === 'original'
-              ? 'Both inputs in their original orientation'
-              : orientation === 'flipped'
-                ? 'Kernel reflected about zero'
-                : hi === lo
-                  ? 'One output index in this record'
-                  : 'Drag to slide · ← → to step'
-          }
-          traces={[
-            { label: coords.input, color: scopeColors.input, points: frame.input },
-            {
-              label: slide
-                ? coords.shifted
-                : orientation === 'original'
-                  ? coords.original
-                  : coords.flipped,
-              color: scopeColors.kernel,
-              style: 'kernel',
-              points: slide ? frame.shifted : orientation === 'original' ? frame.original : reflected,
-            },
-          ]}
-          slide={
-            slide && hi > lo
-              ? { value: at, min: lo, max: hi, step, onChange: seek, onStart: () => setPlaying(false) }
-              : undefined
-          }
-        />
-        {slide && (
-          <>
-            <ConvolutionPlot
-              title="Pointwise product"
-              amplitude={productScale}
-              hint={!frame.terms.length ? 'No overlap at this position' : undefined}
-              axis={coords.axis}
-              bounds={bounds}
-              discrete={discrete}
-              highlight={highlight}
-              traces={[
-                {
-                  label: 'Positive',
-                  color: scopeColors.positive,
-                  points: frame.product,
-                  style: 'signed-positive',
-                },
-                {
-                  label: 'Negative',
-                  color: scopeColors.negative,
-                  points: frame.product,
-                  style: 'signed-negative',
-                },
-              ]}
-            />
-            <ConvolutionPlot
-              title="Accumulating output"
-              amplitude={predict ? undefined : outputScale}
-              axis={coords.out}
-              bounds={[lo, hi]}
-              discrete={discrete}
-              guide={at}
-              marker={visible ? { x: at, y: frame.value } : undefined}
-              hint={predict && !checked ? 'Check a position to plot its value' : undefined}
-              traces={[
-                {
-                  label: predict ? 'Checked positions' : discrete ? 'y[n]' : 'y(t)',
-                  color: scopeColors.output,
-                  points: outputPoints,
-                  style: predict && !discrete ? 'points' : undefined,
-                },
-              ]}
-            />
-          </>
-        )}
-      </div>
+      <CursorLink>
+        <div className="cv-scope">
+          <ConvolutionPlot
+            title="Inputs and kernel"
+            link="tau"
+            axis={coords.axis}
+            bounds={bounds}
+            discrete={discrete}
+            highlight={slide ? highlight : undefined}
+            hint={
+              orientation === 'original'
+                ? 'Both inputs in their original orientation'
+                : orientation === 'flipped'
+                  ? 'Kernel reflected about zero'
+                  : hi === lo
+                    ? 'One output index in this record'
+                    : 'Drag to slide · ← → to step'
+            }
+            traces={[
+              { label: coords.input, color: scopeColors.input, points: frame.input, symbol: 'input' },
+              {
+                label: slide
+                  ? coords.shifted
+                  : orientation === 'original'
+                    ? coords.original
+                    : coords.flipped,
+                color: scopeColors.kernel,
+                style: 'kernel',
+                symbol: 'kernel',
+                points: slide ? frame.shifted : orientation === 'original' ? frame.original : reflected,
+              },
+            ]}
+            slide={
+              slide && hi > lo
+                ? { value: at, min: lo, max: hi, step, onChange: seek, onStart: () => setPlaying(false) }
+                : undefined
+            }
+          />
+          {slide && (
+            <>
+              <ConvolutionPlot
+                title="Pointwise product"
+                link="tau"
+                symbol="product"
+                amplitude={productScale}
+                hint={!frame.terms.length ? 'No overlap at this position' : undefined}
+                axis={coords.axis}
+                bounds={bounds}
+                discrete={discrete}
+                highlight={highlight}
+                traces={[
+                  {
+                    label: 'Positive',
+                    color: scopeColors.positive,
+                    points: frame.product,
+                    style: 'signed-positive',
+                  },
+                  {
+                    label: 'Negative',
+                    color: scopeColors.negative,
+                    points: frame.product,
+                    style: 'signed-negative',
+                  },
+                ]}
+              />
+              <ConvolutionPlot
+                title="Accumulating output"
+                symbol="output"
+                amplitude={predict ? undefined : outputScale}
+                axis={coords.out}
+                bounds={[lo, hi]}
+                discrete={discrete}
+                guide={at}
+                marker={visible ? { x: at, y: frame.value } : undefined}
+                hint={predict && !checked ? 'Check a position to plot its value' : undefined}
+                traces={[
+                  {
+                    label: predict ? 'Checked positions' : discrete ? 'y[n]' : 'y(t)',
+                    color: scopeColors.output,
+                    points: outputPoints,
+                    style: predict && !discrete ? 'points' : undefined,
+                  },
+                ]}
+              />
+            </>
+          )}
+        </div>
+      </CursorLink>
       {slide && (
         <>
           {predict && finite && (

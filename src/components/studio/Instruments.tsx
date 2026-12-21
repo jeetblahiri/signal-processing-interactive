@@ -9,6 +9,7 @@ import {
   Combine,
   ScanLine,
   GraduationCap,
+  Headphones,
 } from 'lucide-react';
 import { lessons } from '../../lib/curriculum/lessons';
 import { studioTheoryLesson } from '../../lib/curriculum/theory';
@@ -22,6 +23,7 @@ import type { SamplingSettings } from '../../lib/transforms/sampling-lab';
 import RecordWindow from './RecordWindow';
 import TransformationChain from '../visualizations/TransformationChain';
 import StudioTrace from './StudioTrace';
+import StudioListen from './StudioListen';
 import Measurements, { cursorColors } from './Measurements';
 import type { Experiment, SignalNode, Viewport } from '../../lib/signal-engine/types';
 import {
@@ -65,7 +67,8 @@ export default function Instruments({
   const monitor = config.monitor ?? 'time',
     tool = config.tool ?? 'none';
   const [target, setTarget] = useState<'a' | 'b'>('a'),
-    [revision, setRevision] = useState(0);
+    [revision, setRevision] = useState(0),
+    [listening, setListening] = useState(false);
   const example = examples.find((item) => item.id === config.example);
   const probe =
     config.probe?.[domain] ??
@@ -163,6 +166,15 @@ export default function Instruments({
             <ListTree size={15} />
             Trace
           </button>
+          <button
+            disabled={!node}
+            aria-pressed={listening && Boolean(node)}
+            title="Hear the selected signal"
+            onClick={() => setListening(!listening)}
+          >
+            <Headphones size={15} />
+            Listen
+          </button>
           {openTheory && (
             <button
               className="theory-link"
@@ -176,6 +188,7 @@ export default function Instruments({
           )}
         </div>
       </div>
+      {listening && node && <StudioListen key={domain + ':' + node.id} exp={exp} node={node} />}
       {(monitor === 'time' || monitor === 'frequency') && example && (
         <details key={example.id} className="example-guide">
           <summary>

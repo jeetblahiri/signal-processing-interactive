@@ -4,12 +4,15 @@ import FoundationChains from './FoundationChains';
 import { equation, paramSpecs } from '../../lib/signal-engine/index';
 import type { Experiment, Domain, ParamSpec } from '../../lib/signal-engine/types';
 import { foundationDefaults, foundationExperiment, phasor } from '../../lib/curriculum/foundations';
-import Waveform from '../visualizations/Waveform';
+import Waveform, { type WaveHighlight } from '../visualizations/Waveform';
+import { lessonSymbols, sinusoidFeatures } from '../../lib/curriculum/symbols';
+import { MathText } from './MathText';
+import { useFocusedSymbol } from './SymbolFocus';
 import Phasor from './Phasor';
 import { fmt } from '../studio/Inspector';
 const description: Record<string, string> = {
   fundamentals:
-    'The frequency f counts cycles each second. Amplitude A sets the peak height, and phase φ determines where the cycle begins. In x(t) = A sin(2πft + φ), the angle is measured in radians. The controls accept phase in degrees.',
+    'The frequency [[period:f]] counts cycles each second. Amplitude [[amplitude:A]] sets the peak height, and phase [[phase:φ]] determines where the cycle begins. In x(t) = A sin(2πft + φ), the angle is measured in radians. The controls accept phase in degrees.',
   representations:
     'A continuous-time signal assigns a value to each real time t. A discrete-time signal assigns a value to each integer index n. Switch domains and inspect how the horizontal axis and frequency units change.',
   complex:
@@ -36,6 +39,8 @@ function SignalFoundations({ lesson, load }: { lesson: string; load: (exp: Exper
   const exp = customView ? { ...base, view: customView } : base;
   const phase = lesson === 'complex' ? phasor(exp, s.cursor) : null;
   const sig = exp.nodes.find((n) => n.id === exp.selected)!;
+  const focused = useFocusedSymbol(lessonSymbols[lesson]);
+  const highlight = focused ? sinusoidHighlight(focused, s.amplitude, s.frequency, s.phase) : null;
   const adjust = (
     key: 'delay' | 'scale' | 'center' | 'cursor' | 'amplitude' | 'frequency' | 'phase',
     value: number,
@@ -79,7 +84,9 @@ function SignalFoundations({ lesson, load }: { lesson: string; load: (exp: Exper
   };
   return (
     <>
-      <p className="lesson-intro">{description[lesson]}</p>
+      <p className="lesson-intro">
+        <MathText text={description[lesson]} />
+      </p>
       <div className="lesson-controls">
         {lesson === 'representations' && (
           <label>
@@ -108,7 +115,7 @@ function SignalFoundations({ lesson, load }: { lesson: string; load: (exp: Exper
             .map(specSlider)}
         {lesson === 'complex' && slider('cursor', 'Time cursor', 0, 1, 0.005, 's')}
       </div>
-      <Waveform experiment={exp} onView={setView} />
+      <Waveform experiment={exp} onView={setView} highlight={highlight} />
       {phase && <Phasor {...phase} />}
       <div className="lesson-readout">{equation(exp.nodes, sig.id)}</div>
       <button className="button" onClick={() => load(exp)}>
@@ -117,4 +124,38 @@ function SignalFoundations({ lesson, load }: { lesson: string; load: (exp: Exper
       </button>
     </>
   );
+}
+
+const short = (v: number) => Number(v.toPrecision(3)).toString();
+
+/** The plot overlay for the equation symbol a reader points at in this lesson. */
+function sinusoidHighlight(
+  tag: string,
+  amplitude: number,
+  frequency: number,
+  phase: number,
+): WaveHighlight | null {
+  const f = sinusoidFeatures(amplitude, frequency, phase);
+  if (!f) return null;
+  if (tag === 'amplitude')
+    return { label: 'A = ' + short(f.peak) + ': the crests reach ±A', levels: [f.peak, -f.peak] };
+  if (tag === 'rms') return { label: 'x_rms = A/√2 = ' + short(f.rms), levels: [f.rms, -f.rms] };
+  if (tag === 'period')
+    return {
+      label: 'One period T = 1/f = ' + short(1 / frequency) + ' s',
+      bands: [{ from: f.period[0], to: f.period[1] }],
+    };
+  if (tag === 'phase')
+    return {
+      label:
+        f.reference === 0
+          ? 'φ = 0: the cycle starts at t = 0'
+          : 'φ moves the cycle ' +
+            short(Math.abs(f.reference)) +
+            ' s ' +
+            (f.reference < 0 ? 'earlier' : 'later') +
+            ' (Δt = φ/(2πf))',
+      bands: [{ from: f.shift[0], to: f.shift[1] }],
+    };
+  return null;
 }

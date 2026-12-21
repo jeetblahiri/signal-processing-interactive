@@ -250,3 +250,6 @@
     flex-basis: 7rem;
   }
 }
+.harmonic-mixer .hm-listen {
+  margin-top: 0.15rem;
+}

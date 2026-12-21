@@ -486,3 +486,21 @@
     flex-wrap: wrap;
   }
 }
+.wf-highlight rect {
+  fill: #ffb36b;
+  fill-opacity: 0.16;
+}
+.wf-highlight line {
+  stroke: #ffb36b;
+  stroke-width: 1.6;
+  stroke-dasharray: 6 4;
+}
+.wf-highlight-label rect {
+  fill: #2a2433;
+  stroke: #ffb36b;
+}
+.wf-highlight-label text {
+  fill: #ffd3a3;
+  font-size: 11.5px;
+  font-weight: 650;
+}

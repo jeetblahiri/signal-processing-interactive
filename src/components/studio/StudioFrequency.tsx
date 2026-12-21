@@ -4,6 +4,8 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import { LessonChart } from '../learning/LessonChart';
 import FourierBinInspector from '../visualizations/FourierBinInspector';
+import { CursorLink, useLinkedCursor } from '../visualizations/LinkedCursor';
+import { nearestBin } from '../visualizations/viewport';
 import { windowedBinRecord } from '../../lib/transforms/fourier-bin';
 import type { Experiment, SignalNode } from '../../lib/signal-engine/types';
 import {
@@ -11,10 +13,13 @@ import {
   DB_FLOOR,
   defaultFrequencySettings,
   displayAmplitude,
+  framePlot,
+  frameSpan,
   frequencyRecord,
   heatmapRaster,
   localSpectralPeaks,
   nearestFrame,
+  recordPoints,
   spectrogram,
   spectrumCsv,
   spectrumPlot,
@@ -125,6 +130,12 @@ function Spectrum({ record, settings, name }: Panels) {
         xLabel={'Frequency (' + unit + ')'}
         yLabel={settings.scale === 'linear' ? 'Peak amplitude' : 'dB re 1 amplitude unit'}
         series={series}
+        selection={{
+          x: bin * spectrum.binSpacing,
+          step: spectrum.binSpacing,
+          label: 'Spectrum probe frequency. Click or use the arrow keys to choose a bin.',
+          select: (f) => setProbe(nearestBin(f, spectrum.binSpacing, spectrum.amplitudes.length)),
+        }}
       />
       <dl className="sf-metrics">
         <div>
@@ -284,6 +295,30 @@ function Heatmap({
     onProbe(Math.min(map.frames.length - 1, Math.max(0, f)), Math.min(n - 1, Math.max(0, b)));
   };
   const coords = map.frames.length === 1 ? [first] : [first, (last + first) / 2, last];
+  const time = useLinkedCursor('time'),
+    freq = useLinkedCursor('frequency');
+  const top = (n - 1) * map.binSpacing;
+  const hover = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.buttons) return capture(e);
+    const box = e.currentTarget.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const x = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)),
+      y = Math.max(0, Math.min(1, (e.clientY - box.top) / box.height));
+    time?.set(first + x * (last - first));
+    freq?.set((1 - y) * n * map.binSpacing - map.binSpacing / 2);
+  };
+  const leave = () => {
+    time?.set(null);
+    freq?.set(null);
+  };
+  const hoverLeft =
+    time?.value != null && last > first && time.value >= first && time.value <= last
+      ? (100 * (time.value - first)) / (last - first)
+      : null;
+  const hoverTop =
+    freq?.value != null && freq.value >= 0 && freq.value <= top
+      ? 100 * (1 - (freq.value / map.binSpacing + 0.5) / n)
+      : null;
   return (
     <figure className="sf-heat">
       <figcaption>Short-time amplitude spectrum</figcaption>
@@ -300,6 +335,8 @@ function Heatmap({
           aria-label="Spectrogram probe. Use left and right arrows for frames, up and down for frequency bins."
           tabIndex={0}
           onPointerDown={capture}
+          onPointerMove={hover}
+          onPointerLeave={leave}
           onKeyDown={key}
         >
           <canvas
@@ -318,6 +355,10 @@ function Heatmap({
             }}
           />
           <i className="sf-horizontal" style={{ top: 100 * (1 - (bin + 0.5) / n) + '%' }} />
+          {hoverLeft !== null && (
+            <i className="sf-vertical sf-hover" style={{ left: hoverLeft + '%' }} />
+          )}
+          {hoverTop !== null && <i className="sf-horizontal sf-hover" style={{ top: hoverTop + '%' }} />}
         </div>
       </div>
       <div className={'sf-xaxis' + (coords.length === 1 ? ' sf-single' : '')}>
@@ -337,7 +378,7 @@ function Heatmap({
   );
 }
 
-function Spectrogram({ record, settings }: Panels) {
+function Spectrogram({ record, settings, name }: Panels) {
   const result = useMemo(
     () => attempt(() => spectrogram(record, settings.window, settings.frameLength)),
     [record, settings.window, settings.frameLength],
@@ -350,8 +391,30 @@ function Spectrogram({ record, settings }: Panels) {
     frame = Math.min(selection.frame, map.frames.length - 1);
   const slice = map.frames[frame],
     bin = Math.min(selection.bin ?? slice.peakIndex ?? 0, slice.amplitudes.length - 1);
+  const [from, to] = frameSpan(map, frame, record.rate);
+  const step = map.hop / record.rate;
   return (
-    <>
+    <CursorLink>
+      <LessonChart
+        title="Analysed record and the selected frame"
+        xLabel={ct ? 'Time t (s)' : 'Index n'}
+        series={[
+          {
+            label: name,
+            points: recordPoints(record),
+            stems: !ct && record.samples.length <= 180,
+          },
+        ]}
+        bands={[{ from, to, label: 'Samples in frame ' + frame }]}
+        link="time"
+        selection={{
+          x: slice.center,
+          step,
+          label:
+            'Spectrogram frame time. Click the record to choose the frame centred nearest that time.',
+          select: (t) => setSelection({ frame: nearestFrame(map.frames, t), bin: selection.bin }),
+        }}
+      />
       <Heatmap
         map={map}
         scale={settings.scale}
@@ -391,6 +454,22 @@ function Spectrogram({ record, settings }: Panels) {
           onChange={(b) => setSelection({ frame, bin: b })}
         />
       </div>
+      <LessonChart
+        title={'Spectrum of frame ' + frame}
+        xLabel={'Frequency (' + unit + ')'}
+        yLabel={settings.scale === 'linear' ? 'Peak amplitude' : 'dB re 1 amplitude unit'}
+        series={[
+          { label: 'Frame ' + frame, points: framePlot(map, frame, settings.scale), color: '#68dccb' },
+        ]}
+        link="frequency"
+        selection={{
+          x: bin * map.binSpacing,
+          step: map.binSpacing,
+          label: 'Spectrogram bin frequency. Click to choose a bin.',
+          select: (f) =>
+            setSelection({ frame, bin: nearestBin(f, map.binSpacing, slice.amplitudes.length) }),
+        }}
+      />
       <output className="sf-output">
         Frame {frame} · center {number(slice.center)} {ct ? 's' : 'samples'} ·{' '}
         {number(bin * map.binSpacing)} {unit} ·{' '}
@@ -404,9 +483,11 @@ function Spectrogram({ record, settings }: Panels) {
         locate transients more precisely and broaden frequency bins. The last frame aligns with the end
         of the record. The heatmap retains maxima when multiple cells share a pixel.{' '}
         {map.window !== settings.window ? 'This short frame uses rectangular weights. ' : ''}
-        {settings.scale === 'db' ? 'The color scale spans up to 80 dB below the maximum.' : ''}
+        {settings.scale === 'db' ? 'The color scale spans up to 80 dB below the maximum.' : ''} Hover the
+        record, the heatmap or the frame spectrum: the dashed crosshairs follow in all three. The shaded
+        band marks the samples the selected frame analyses.
       </p>
-    </>
+    </CursorLink>
   );
 }
 

@@ -117,3 +117,37 @@ export function nextCursor(
   if (candidate === current) return direction === 1 ? last : first;
   return Math.max(first, Math.min(last, candidate));
 }
+
+/** Index of the entry of an ascending list that lies nearest to x. Ties go to the lower index. */
+export function nearestIndex(sorted: ArrayLike<number>, x: number): number {
+  if (!sorted.length || !Number.isFinite(x)) return -1;
+  let lo = 0,
+    hi = sorted.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (sorted[mid] < x) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo > 0 && Math.abs(sorted[lo - 1] - x) <= Math.abs(sorted[lo] - x) ? lo - 1 : lo;
+}
+
+/**
+ * Place a cursor shared from another plot on this plot's axis. Discrete axes snap to
+ * the nearest integer. A cursor outside [lo, hi] is not drawn.
+ */
+export function linkedCoordinate(
+  x: number | null | undefined,
+  lo: number,
+  hi: number,
+  integer = false,
+): number | null {
+  if (x === null || x === undefined || !Number.isFinite(x)) return null;
+  const value = integer ? Math.round(x) : x;
+  return value >= lo && value <= hi ? value : null;
+}
+
+/** Nearest bin of a uniform frequency grid with `count` bins spaced by `spacing`. */
+export function nearestBin(frequency: number, spacing: number, count: number): number {
+  if (!Number.isFinite(frequency) || !(spacing > 0) || count < 1) return 0;
+  return Math.max(0, Math.min(count - 1, Math.round(frequency / spacing)));
+}

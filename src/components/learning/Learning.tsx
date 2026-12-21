@@ -32,6 +32,7 @@ import { ConceptMap } from './ConceptMap';
 import { Glossary } from './Glossary';
 import { TheoryPrimer, GuidedSteps, Insights, DeeperQuestions, Takeaways } from './LessonTheory';
 import { MathText } from './MathText';
+import { SymbolFocus } from './SymbolFocus';
 import { isPracticeLesson } from '../../lib/curriculum/fourier-practice';
 const groups = Array.from(new Set(lessons.map((l) => l.group)));
 const representations = [
@@ -370,81 +371,83 @@ export default function Learning({
               </button>
             ))}
           </nav>
-          {theory && (
-            <TheoryPrimer
-              theory={theory}
-              open={theoryOpen}
-              onToggle={() => setTheoryOpen((o) => !o)}
-            />
-          )}
-          {isPracticeLesson(lesson.id) && (
-            <details className="fourier-guide">
-              <summary>Which Fourier representation fits my signal?</summary>
-              <ul>
-                {representations.map(([id, name, input, result]) => (
-                  <li key={id}>
-                    <button
-                      className="text-btn"
-                      aria-current={lesson.id === id ? 'page' : undefined}
-                      onClick={() => select(id)}
-                    >
-                      {name}
-                    </button>
-                    <span>
-                      <b>{input}.</b> {result}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-          <section key={lesson.id} className="panel learning-experiment" id="lesson-experiment">
-            <header>
-              <FlaskConical size={17} />
-              <h3>Interactive experiment</h3>
-              {r.explored && (
-                <span className="explored-badge">
-                  <Check size={13} /> Explored
-                </span>
-              )}
-            </header>
+          <SymbolFocus key={lesson.id}>
             {theory && (
-              <GuidedSteps
-                steps={theory.steps}
-                done={steps[lesson.id] ?? []}
-                onToggle={toggleStep}
+              <TheoryPrimer
+                theory={theory}
+                open={theoryOpen}
+                onToggle={() => setTheoryOpen((o) => !o)}
               />
             )}
-            <div
-              className="lesson-stage"
-              onChangeCapture={explore}
-              onPointerUpCapture={explore}
-              onKeyUpCapture={explore}
-            >
-              {lesson.group === 'Signal foundations' ? (
-                <FoundationsLab lesson={lesson.id} load={load} current={current} />
-              ) : lesson.group === 'Systems and convolution' ? (
-                <SystemsLab lesson={lesson.id} experiment={current} load={load} />
-              ) : lesson.group === 'Complex transforms' ? (
-                <RationalLab lesson={lesson.id} experiment={current} />
-              ) : (
-                <SpectralLab
-                  lesson={lesson.id}
-                  experiment={current}
-                  load={load}
-                  startInPractice={practiceEntry}
-                  onPracticeAttempt={(independentCorrect) =>
-                    record((prev) => ({
-                      ...prev,
-                      explored: true,
-                      attempts: prev.attempts + 1,
-                      correct: prev.correct || independentCorrect,
-                    }))
-                  }
+            {isPracticeLesson(lesson.id) && (
+              <details className="fourier-guide">
+                <summary>Which Fourier representation fits my signal?</summary>
+                <ul>
+                  {representations.map(([id, name, input, result]) => (
+                    <li key={id}>
+                      <button
+                        className="text-btn"
+                        aria-current={lesson.id === id ? 'page' : undefined}
+                        onClick={() => select(id)}
+                      >
+                        {name}
+                      </button>
+                      <span>
+                        <b>{input}.</b> {result}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            <section key={lesson.id} className="panel learning-experiment" id="lesson-experiment">
+              <header>
+                <FlaskConical size={17} />
+                <h3>Interactive experiment</h3>
+                {r.explored && (
+                  <span className="explored-badge">
+                    <Check size={13} /> Explored
+                  </span>
+                )}
+              </header>
+              {theory && (
+                <GuidedSteps
+                  steps={theory.steps}
+                  done={steps[lesson.id] ?? []}
+                  onToggle={toggleStep}
                 />
               )}
-            </div>
-          </section>
+              <div
+                className="lesson-stage"
+                onChangeCapture={explore}
+                onPointerUpCapture={explore}
+                onKeyUpCapture={explore}
+              >
+                {lesson.group === 'Signal foundations' ? (
+                  <FoundationsLab lesson={lesson.id} load={load} current={current} />
+                ) : lesson.group === 'Systems and convolution' ? (
+                  <SystemsLab lesson={lesson.id} experiment={current} load={load} />
+                ) : lesson.group === 'Complex transforms' ? (
+                  <RationalLab lesson={lesson.id} experiment={current} />
+                ) : (
+                  <SpectralLab
+                    lesson={lesson.id}
+                    experiment={current}
+                    load={load}
+                    startInPractice={practiceEntry}
+                    onPracticeAttempt={(independentCorrect) =>
+                      record((prev) => ({
+                        ...prev,
+                        explored: true,
+                        attempts: prev.attempts + 1,
+                        correct: prev.correct || independentCorrect,
+                      }))
+                    }
+                  />
+                )}
+              </div>
+            </section>
+          </SymbolFocus>
           <div className="practice-grid" id="lesson-practice">
             <section className="panel practice">
               <div className="eyebrow">Worked example</div>

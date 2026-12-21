@@ -19,6 +19,10 @@ import {
   type SamplingLabResult,
 } from '../../lib/transforms/sampling-lab';
 import { LessonChart } from '../learning/LessonChart';
+import ListenControls, { PlaybackChoice } from '../audio/ListenControls';
+import { samplingRecords } from '../../lib/audio/sources';
+import { DEFAULT_SPEED } from '../../lib/audio/render';
+import type { SignalNode } from '../../lib/signal-engine/types';
 import { readable } from './viewport';
 import './sampling-workbench.css';
 
@@ -240,14 +244,65 @@ function SincTerm({ model }: { model: SamplingLabResult }) {
   );
 }
 
+function SamplingListen({
+  nodes,
+  model,
+  settings,
+}: {
+  nodes: SignalNode[];
+  model: SamplingLabResult;
+  settings: SamplingSettings;
+}) {
+  const [speed, setSpeed] = useState<number>(DEFAULT_SPEED);
+  const method = modes[settings.method].toLowerCase();
+  const pitch =
+    model.analogHz !== null && model.foldedHz !== null
+      ? ' The ' +
+        show(model.analogHz) +
+        ' Hz input sounds at ' +
+        show(model.analogHz * speed) +
+        ' Hz' +
+        (Math.abs(model.foldedHz - model.analogHz) > 1e-9
+          ? ', and its ' + show(model.foldedHz) + ' Hz alias at ' + show(model.foldedHz * speed) + ' Hz.'
+          : '.')
+      : ' 1 Hz sounds at ' + show(speed) + ' Hz.';
+  return (
+    <ListenControls
+      className="sw-listen"
+      title="Listen to the aliasing"
+      tracks={[
+        { key: 'input', label: 'input' },
+        { key: 'reconstruction', label: 'reconstruction' },
+      ]}
+      resetKey={JSON.stringify([settings, speed])}
+      render={() => {
+        const { input, reconstruction } = samplingRecords(nodes, settings, speed);
+        return [input, reconstruction];
+      }}
+      note={
+        <>
+          Both clips play {speed}× faster for 1.5 s from t = 0 and keep sampling past the plotted
+          record. The sampling rate scales too: {show(settings.rate)} samples/s becomes{' '}
+          {show(settings.rate * speed)} samples/s.{pitch} The reconstruction uses {method}
+          {settings.method === 'hold' ? ', so you also hear the buzz of its staircase images.' : '.'}
+        </>
+      }
+    >
+      <PlaybackChoice domain="ct" speed={speed} onSpeed={setSpeed} />
+    </ListenControls>
+  );
+}
+
 function Results({
   model,
   settings,
   change,
+  nodes,
 }: {
   model: SamplingLabResult;
   settings: SamplingSettings;
   change: (partial: Partial<SamplingSettings>) => void;
+  nodes: SignalNode[];
 }) {
   const [error, setError] = useState(false);
   const silent = model.prediction.kind === 'silent';
@@ -378,6 +433,7 @@ function Results({
           Show error waveform
         </label>
       </div>
+      <SamplingListen nodes={nodes} model={model} settings={settings} />
       {error && (
         <LessonChart
           title="Reconstruction error"
@@ -406,8 +462,9 @@ type TrialProps = {
   onAttempt?: Props['onAttempt'];
   next: () => void;
   consume: () => boolean;
+  nodes: SignalNode[];
 };
-function Trial({ model, settings, change, onAttempt, next, consume }: TrialProps) {
+function Trial({ model, settings, change, onAttempt, next, consume, nodes }: TrialProps) {
   const [guess, setGuess] = useState(''),
     [status, setStatus] = useState<'open' | 'correct' | 'revealed'>('open');
   const [hint, setHint] = useState(false),
@@ -570,7 +627,7 @@ function Trial({ model, settings, change, onAttempt, next, consume }: TrialProps
           )}
         </form>
       )}
-      {visible && <Results model={model} settings={settings} change={change} />}
+      {visible && <Results model={model} settings={settings} change={change} nodes={nodes} />}
     </div>
   );
 }
@@ -821,6 +878,7 @@ export default function SamplingWorkbench({
           change={change}
           onAttempt={onAttempt}
           consume={consume}
+          nodes={exp.nodes}
           next={() =>
             choose(
               examples[(examples.findIndex((x) => x.id === preset?.id) + 1) % examples.length].id,

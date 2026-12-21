@@ -85,5 +85,60 @@ export function rationalFrequencyProbe(system: RationalSystem, region: Region, f
   }
   const omega = fraction * maximumFrequency(system.domain);
   const value = system.frequency(omega, region);
-  return { omega, value, magnitude: value === null ? null : magnitude(value) };
+  return {
+    omega,
+    value,
+    magnitude: value === null ? null : magnitude(value),
+    phase: system.phase(omega, region),
+    delay: system.groupDelay(omega, region),
+  };
+}
+
+/** Remove 2π jumps between neighbouring samples so the phase curve is continuous. */
+export function unwrapPhase(points: Point[]): Point[] {
+  let offset = 0,
+    previous: number | null = null;
+  return points.map(({ x, y }) => {
+    if (!Number.isFinite(y)) {
+      previous = null;
+      return { x, y };
+    }
+    if (previous !== null) {
+      const step = y + offset - previous;
+      offset -= 2 * Math.PI * Math.round(step / (2 * Math.PI));
+    }
+    previous = y + offset;
+    return { x, y: y + offset };
+  });
+}
+
+/** Frequency grid shared by the magnitude, phase and group-delay plots. */
+export function rationalFrequencyMax(domain: Domain): number {
+  return maximumFrequency(domain);
+}
+
+/** Unwrapped phase in radians on the Fourier grid, or an empty list without a Fourier response. */
+export function sampleRationalPhase(system: RationalSystem, region: Region): Point[] {
+  if (!region.stable) return [];
+  return unwrapPhase(
+    sampleFunction(
+      (omega) => system.phase(omega, region) ?? NaN,
+      'ct',
+      0,
+      maximumFrequency(system.domain),
+      301,
+    ),
+  );
+}
+
+/** Group delay in seconds or samples on the Fourier grid. */
+export function sampleRationalDelay(system: RationalSystem, region: Region): Point[] {
+  if (!region.stable) return [];
+  return sampleFunction(
+    (omega) => system.groupDelay(omega, region) ?? NaN,
+    'ct',
+    0,
+    maximumFrequency(system.domain),
+    301,
+  );
 }

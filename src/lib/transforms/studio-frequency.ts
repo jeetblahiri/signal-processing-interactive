@@ -192,6 +192,23 @@ export function spectrumPlot(s: AmplitudeSpectrum, scale: AmplitudeScale, maxCol
   return points;
 }
 
+/** The analysed record as plot points at its absolute sample coordinates. */
+export function recordPoints(record: FrequencyRecord) {
+  return record.samples.map((y, i) => ({ x: record.start + i / record.rate, y }));
+}
+
+/** One spectrogram frame as a spectrum plot in linear amplitude or clipped dB. */
+export function framePlot(map: TimeFrequencyMap, index: number, scale: AmplitudeScale) {
+  const frame = map.frames[Math.max(0, Math.min(map.frames.length - 1, index))];
+  return frame.amplitudes.map((a, i) => ({ x: i * map.binSpacing, y: displayAmplitude(a, scale, true) }));
+}
+
+/** First and last sample coordinates that a spectrogram frame covers. */
+export function frameSpan(map: TimeFrequencyMap, index: number, rate: number): [number, number] {
+  const frame = map.frames[Math.max(0, Math.min(map.frames.length - 1, index))];
+  return [frame.start, frame.start + (map.frameLength - 1) / rate];
+}
+
 export function nearestFrame(frames: TimeFrame[], coordinate: number): number {
   let lo = 0,
     hi = frames.length - 1;

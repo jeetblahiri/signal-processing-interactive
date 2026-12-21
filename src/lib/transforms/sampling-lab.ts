@@ -57,6 +57,27 @@ export function validateSamplingSettings(value: unknown): value is SamplingSetti
 
 type Acquisition = Pick<SamplingSettings, 'rate' | 'duration' | 'radius' | 'method'>;
 
+/**
+ * Reconstruct a signal between its samples. `captured[i]` holds sample n = first + i.
+ * Hold keeps the previous sample, linear joins neighbours, and sinc sums the
+ * truncated ideal interpolator over the given radius.
+ */
+export function reconstructor(
+  captured: number[],
+  first: number,
+  { rate, radius, method }: Pick<SamplingSettings, 'rate' | 'radius' | 'method'>,
+) {
+  const sample = (n: number) => captured[n - first];
+  return function reconstructAt(t: number) {
+    const q = sampleCoordinate(t, rate);
+    const n = Math.floor(q);
+    if (method === 'hold' || Number.isInteger(q)) return sample(n);
+    const fraction = q - n;
+    if (method === 'linear') return finiteValue(sample(n) * (1 - fraction) + sample(n + 1) * fraction);
+    return finiteValue(sincInterpolation(captured, first, rate, t, radius));
+  };
+}
+
 function sampleCoordinate(t: number, rate: number) {
   const coordinate = t * rate;
   const nearest = Math.round(coordinate);
@@ -93,15 +114,7 @@ export function samplingWaveform(
   const stems: Point[] = [];
   for (let n = 0; n <= last && n / rate <= duration; n++) stems.push({ x: n / rate, y: sample(n) });
   const recordSamples = stems.filter((p) => p.x < duration).map((p) => p.y);
-
-  function reconstructAt(t: number) {
-    const q = sampleCoordinate(t, rate);
-    const n = Math.floor(q);
-    if (method === 'hold' || Number.isInteger(q)) return sample(n);
-    const fraction = q - n;
-    if (method === 'linear') return finiteValue(sample(n) * (1 - fraction) + sample(n + 1) * fraction);
-    return finiteValue(sincInterpolation(captured, first, rate, t, radius));
-  }
+  const reconstructAt = reconstructor(captured, first, { rate, radius, method });
 
   const times = grid(0, duration, plotCount);
   const original = times.map((x) => ({ x, y: finiteValue(input(x)) }));
@@ -175,9 +188,10 @@ export type SamplingPrediction = {
   frequency: number | null;
 };
 
-export function samplingLab(nodes: SignalNode[], settings: SamplingSettings) {
+/** The analog input of a sampling experiment, and an exact reader for its samples. */
+export function samplingSource(nodes: SignalNode[], settings: SamplingSettings) {
   if (!validateSamplingSettings(settings)) throw new Error('Choose valid sampling controls.');
-  const { source, frequency, phase, rate, duration } = settings;
+  const { source, frequency, phase, rate } = settings;
   let input: Evaluator;
   let harmonic: ReturnType<typeof describeHarmonic>;
   if (source === 'tone') {
@@ -210,6 +224,20 @@ export function samplingLab(nodes: SignalNode[], settings: SamplingSettings) {
     }
     return h.dc + h.amplitude * sinusoid(phase + n * observedTurns);
   }
+  return { input, harmonic, analogHz, signedFoldedHz, foldedHz, foldMultiple, harmonicSample };
+}
+
+export function samplingLab(nodes: SignalNode[], settings: SamplingSettings) {
+  const {
+    input,
+    harmonic: h,
+    analogHz,
+    signedFoldedHz,
+    foldedHz,
+    foldMultiple,
+    harmonicSample,
+  } = samplingSource(nodes, settings);
+  const { rate, duration } = settings;
   const requestedCount = Math.max(401, Math.ceil(duration * (analogHz ?? rate) * 24) + 1);
   const wave = samplingWaveform(input, settings, Math.min(4097, requestedCount), true, harmonicSample);
   const { recordSamples, ...result } = wave;

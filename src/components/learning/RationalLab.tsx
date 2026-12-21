@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type PointerEvent as ReactPointer } from 'react';
+import { useMemo, useState } from 'react';
 import type { Domain, Experiment } from '../../lib/signal-engine/types';
 import {
   complexText,
@@ -9,18 +9,21 @@ import {
 } from '../../lib/transforms/rational';
 import {
   initialRationalSettings,
+  rationalFrequencyMax,
   rationalFrequencyProbe,
   regionForSidedness,
+  sampleRationalDelay,
+  sampleRationalPhase,
   sampleRationalResponse,
   systemFromSettings,
   type PoleShape as Shape,
   type RationalSettings as Editor,
   type RationalSystem,
-  type ResponseView,
 } from '../../lib/transforms/rational-experiment';
 import { LessonChart } from './LessonChart';
+import PolePlane, { type PlaneRoot } from '../visualizations/PolePlane';
+import { CursorLink } from '../visualizations/LinkedCursor';
 
-type DragTarget = 'first' | 'second' | 'mirror' | 'zero';
 const fmt = (n: number) => Number(n.toPrecision(5)).toString();
 
 function Coefficients({
@@ -89,193 +92,34 @@ function Coefficients({
   );
 }
 
-function Plane({
-  domain,
-  system,
-  region,
-  editor,
-  onDrag,
-}: {
-  domain: Domain;
-  system: RationalSystem;
-  region: Region;
-  editor: Editor;
-  onDrag: (t: DragTarget, z: Complex) => void;
-}) {
-  const clipId = useId();
-  const [drag, setDrag] = useState<DragTarget | null>(null);
-  const ct = domain === 'ct',
-    extent = ct ? 3 : 2.15,
-    scale = 100 / extent;
-  const xx = (val: number) => 150 + val * scale,
-    yy = (val: number) => 108 - val * scale;
-  const { low, high } = region;
-  const lower = Number.isFinite(low) ? low : -5,
-    upper = Number.isFinite(high) ? high : 5;
-  const plotMarkers: { root: Complex; tag: DragTarget; zero: boolean }[] = [
+/** Draggable roots of the editor, with the structural DT zeros drawn at the origin. */
+function planeRoots(editor: Editor): PlaneRoot[] {
+  const roots: PlaneRoot[] = [
     {
+      id: 'first',
       root: { re: editor.first, im: editor.shape === 'pair' ? editor.imag : 0 },
-      tag: 'first',
-      zero: false,
+      kind: 'pole',
+      draggable: true,
     },
   ];
   if (editor.shape === 'real')
-    plotMarkers.push({ root: real(editor.second), tag: 'second', zero: false });
+    roots.push({ id: 'second', root: real(editor.second), kind: 'pole', draggable: true });
   if (editor.shape === 'pair')
-    plotMarkers.push({ root: { re: editor.first, im: -editor.imag }, tag: 'mirror', zero: false });
+    roots.push({
+      id: 'mirror',
+      root: { re: editor.first, im: -editor.imag },
+      kind: 'pole',
+      draggable: true,
+    });
   if (editor.hasZero && editor.shape !== 'single')
-    plotMarkers.push({ root: real(editor.zero), tag: 'zero', zero: true });
-  function move(e: ReactPointer<SVGSVGElement>) {
-    if (!drag) return;
-    const matrix = e.currentTarget.getScreenCTM();
-    if (!matrix) return;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
-    onDrag(drag, { re: (p.x - 150) / scale, im: (108 - p.y) / scale });
-  }
-  function end(e: ReactPointer<SVGSVGElement>) {
-    if (e.currentTarget.hasPointerCapture(e.pointerId))
-      e.currentTarget.releasePointerCapture(e.pointerId);
-    setDrag(null);
-  }
-  // Donut cutout paints the annular ROC, including an unbounded exterior.
-  const circle = (r: number) =>
-    'M ' +
-    (150 - r) +
-    ' 108 a ' +
-    r +
-    ' ' +
-    r +
-    ' 0 1 0 ' +
-    2 * r +
-    ' 0 a ' +
-    r +
-    ' ' +
-    r +
-    ' 0 1 0 ' +
-    -2 * r +
-    ' 0 Z ';
-  return (
-    <figure style={{ margin: 0, minWidth: 0 }}>
-      <svg
-        viewBox="0 0 300 216"
-        style={{
-          width: '100%',
-          height: 230,
-          display: 'block',
-          background: '#f6f7fc',
-          borderRadius: 10,
-          touchAction: drag ? 'none' : undefined,
-        }}
-        aria-label={(ct ? 's-plane' : 'z-plane') + ' pole-zero diagram, shaded region ' + region.label}
-        role="img"
-        onPointerMove={move}
-        onPointerUp={end}
-        onPointerCancel={end}
-      >
-        <defs>
-          <clipPath id={clipId}>
-            <rect x="0" y="0" width="300" height="216" rx="10" />
-          </clipPath>
-        </defs>
-        <g clipPath={'url(#' + clipId + ')'}>
-          {ct ? (
-            <rect x={xx(lower)} width={(upper - lower) * scale} y="0" height="216" fill="#c5ecdf" />
-          ) : (
-            <path
-              d={
-                circle(Number.isFinite(high) ? high * scale : 350) + (low > 0 ? circle(low * scale) : '')
-              }
-              fillRule="evenodd"
-              fill="#c5ecdf"
-            />
-          )}
-          {[-3, -2, -1, 0, 1, 2, 3].map((v) => (
-            <g key={v} stroke={v === 0 ? '#687087' : '#d7dbe4'} strokeWidth={v === 0 ? 1.25 : 0.7}>
-              <path d={'M ' + xx(v) + ' 0 V216 M0 ' + yy(v) + ' H300'} />
-            </g>
-          ))}
-          {ct ? (
-            <path d="M150 0 V216" stroke="#168d7f" strokeDasharray="4 4" />
-          ) : (
-            <circle
-              cx="150"
-              cy="108"
-              r={scale}
-              fill="none"
-              stroke="#168d7f"
-              strokeDasharray="4 4"
-              strokeWidth="1.5"
-            />
-          )}
-          {[low, high]
-            .filter((v) => Number.isFinite(v) && (ct || v > 0))
-            .map((v) =>
-              ct ? (
-                <path key={v} d={'M ' + xx(v) + ' 0 V216'} stroke="#4f9c85" strokeDasharray="3 3" />
-              ) : (
-                <circle
-                  key={v}
-                  cx="150"
-                  cy="108"
-                  r={v * scale}
-                  fill="none"
-                  stroke="#4f9c85"
-                  strokeDasharray="3 3"
-                />
-              ),
-            )}
-          <g fill="#465268" fontSize="10">
-            <text x="155" y="13">
-              {ct ? 'jω' : 'Im'}
-            </text>
-            <text textAnchor="end" x="294" y="101">
-              {ct ? 'σ' : 'Re'}
-            </text>
-            {[-2, -1, 1, 2].map((v) => (
-              <text key={v} x={xx(v)} y="122" textAnchor="middle">
-                {v}
-              </text>
-            ))}
-          </g>
-          {system.zeros.some((z) => z.re === 0 && z.im === 0) && (
-            <circle cx="150" cy="108" r="5.5" fill="none" stroke="#168575" strokeWidth="2.4" />
-          )}
-          {plotMarkers.map(({ root, tag, zero }) => (
-            <g
-              key={tag}
-              transform={'translate(' + xx(root.re) + ' ' + yy(root.im) + ')'}
-              style={{ cursor: 'grab', touchAction: 'none' }}
-              onPointerDown={(e) => {
-                e.preventDefault();
-                e.currentTarget.ownerSVGElement?.setPointerCapture(e.pointerId);
-                setDrag(tag);
-              }}
-            >
-              <title>
-                {(zero ? 'Zero ' : 'Pole ') +
-                  complexText(root) +
-                  ' · adjust by dragging or using the controls'}
-              </title>
-              <circle r="10" fill="transparent" />
-              {zero ? (
-                <circle r="5.5" stroke="#078170" fill="none" strokeWidth="2.7" />
-              ) : (
-                <path
-                  d="M-4.5 -4.5 L4.5 4.5 M4.5 -4.5 L-4.5 4.5"
-                  stroke="#6949ba"
-                  strokeWidth="2.8"
-                  strokeLinecap="round"
-                />
-              )}
-            </g>
-          ))}
-        </g>
-      </svg>
-      <figcaption style={{ fontSize: 13, marginTop: 5 }}>
-        × Pole　○ Zero　·　Shaded region of convergence
-      </figcaption>
-    </figure>
-  );
+    roots.push({ id: 'zero', root: real(editor.zero), kind: 'zero', draggable: true });
+  return roots;
+}
+
+function originZeroCount(system: RationalSystem, editor: Editor) {
+  const atOrigin = system.zeros.filter((z) => z.re === 0 && z.im === 0).length;
+  const editable = editor.hasZero && editor.shape !== 'single' && editor.zero === 0 ? 1 : 0;
+  return Math.max(0, atOrigin - editable);
 }
 
 function Slider({
@@ -299,7 +143,7 @@ function Slider({
         type="range"
         min={min}
         max={max}
-        step=".05"
+        step=".01"
         value={value}
         onChange={(e) => change(e.currentTarget.valueAsNumber)}
       />
@@ -308,36 +152,44 @@ function Slider({
 }
 
 function ExperimentView({ lesson, domain }: { lesson: string; domain: Domain }) {
-  const [e, setE] = useState<Editor>(() => initialRationalSettings(domain, lesson === 'poles')),
-    [response, setResponse] = useState<ResponseView>('time');
+  const [e, setE] = useState<Editor>(() => initialRationalSettings(domain, lesson === 'poles'));
   const [probe, setProbe] = useState(0.5);
   const ct = domain === 'ct',
     max = ct ? 2.5 : 1.8;
   const patch = (part: Partial<Editor>) => setE((old) => ({ ...old, ...part }));
   const system = useMemo(() => systemFromSettings(domain, e), [domain, e]);
   const roc = regionForSidedness(system, e.sided);
-  function drag(tag: DragTarget, point: Complex) {
+  function drag(tag: string, point: Complex) {
     const snap = (n: number, low: number, high: number) =>
-      Math.round(Math.max(low, Math.min(high, n)) * 20) / 20;
+      Math.round(Math.max(low, Math.min(high, n)) * 100) / 100;
     const val = snap(point.re, -max, max);
     if (tag === 'zero') patch({ zero: val });
     else if (tag === 'second') patch({ second: val });
     else
       patch({
         first: val,
+        // The conjugate stays locked: either pole sets the shared imaginary magnitude.
         ...(e.shape === 'pair' ? { imag: snap(Math.abs(point.im), 0.05, max) } : {}),
       });
   }
-  const points = useMemo(() => sampleRationalResponse(system, roc, response), [system, roc, response]);
-  const series = [
-    {
-      label: response === 'frequency' ? 'Magnitude' : ct ? 'h(t)' : 'h[n]',
-      points,
-      color: '#bba6ff',
-      stems: response === 'time' && !ct,
-    },
-  ];
+  const responses = useMemo(
+    () => ({
+      impulse: sampleRationalResponse(system, roc, 'time'),
+      magnitude: sampleRationalResponse(system, roc, 'frequency'),
+      phase: sampleRationalPhase(system, roc),
+      delay: sampleRationalDelay(system, roc),
+    }),
+    [system, roc],
+  );
   const measurement = rationalFrequencyProbe(system, roc, probe);
+  const top = rationalFrequencyMax(domain);
+  const selection = {
+    x: measurement.omega,
+    step: top / 200,
+    label: 'Frequency probe',
+    select: (omega: number) => setProbe(Math.max(0, Math.min(1, omega / top))),
+  };
+  const wAxis = ct ? 'ω (rad/s)' : 'ω (rad/sample)';
   return (
     <>
       <div className="lesson-controls">
@@ -465,7 +317,15 @@ function ExperimentView({ lesson, domain }: { lesson: string; domain: Domain }) 
               ' rad/sample.'}
         </p>
       )}
-      <Plane domain={domain} system={system} region={roc} editor={e} onDrag={drag} />
+      <PolePlane
+        domain={domain}
+        roots={planeRoots(e)}
+        region={roc}
+        originZeros={originZeroCount(system, e)}
+        pairs={e.shape === 'pair' ? [['first', 'mirror']] : []}
+        probe={roc.stable ? measurement.omega : null}
+        onDrag={drag}
+      />
       <p className="lesson-note">
         <strong>
           {roc.sided} · {roc.causal ? 'causal' : 'noncausal'} ·{' '}
@@ -477,55 +337,86 @@ function ExperimentView({ lesson, domain }: { lesson: string; domain: Domain }) 
           ? 'A stable system has H(jω) as its Fourier response.'
           : 'A stable system has H(eʲω) as its Fourier response.'}
       </p>
-      <div className="lesson-controls">
-        <label>
-          Response view
-          <select
-            aria-label="Response view"
-            value={response}
-            onChange={(ev) => setResponse(ev.target.value as typeof response)}
-          >
-            <option value="time">Impulse response</option>
-            <option value="frequency">Frequency response</option>
-          </select>
-        </label>
-        {response === 'frequency' && roc.stable && (
-          <label>
-            Frequency probe{' '}
-            <output>
-              {fmt(measurement.omega)} {ct ? 'rad/s' : 'rad/sample'}
-            </output>
-            <input
-              aria-label="Frequency probe"
-              type="range"
-              min="0"
-              max="1"
-              step=".005"
-              value={probe}
-              onChange={(ev) => setProbe(ev.target.valueAsNumber)}
-            />
-          </label>
-        )}
-      </div>
-      {points.length > 0 ? (
-        <LessonChart
-          title={response === 'time' ? 'Impulse response' : 'Frequency response magnitude'}
-          xLabel={
-            response === 'time' ? (ct ? 'Time (s)' : 'Sample n') : ct ? 'ω (rad/s)' : 'ω (rad/sample)'
-          }
-          yLabel={response === 'time' ? 'Amplitude' : 'Magnitude'}
-          series={series}
-        />
+      <LessonChart
+        title="Impulse response"
+        symbols={['impulse']}
+        xLabel={ct ? 'Time (s)' : 'Sample n'}
+        series={[
+          { label: ct ? 'h(t)' : 'h[n]', points: responses.impulse, color: '#bba6ff', stems: !ct },
+        ]}
+      />
+      {roc.stable ? (
+        <>
+          <div className="lesson-controls">
+            <label>
+              Frequency probe{' '}
+              <output>
+                {fmt(measurement.omega)} {ct ? 'rad/s' : 'rad/sample'}
+              </output>
+              <input
+                aria-label="Frequency probe"
+                type="range"
+                min="0"
+                max="1"
+                step=".005"
+                value={probe}
+                onChange={(ev) => setProbe(ev.target.valueAsNumber)}
+              />
+            </label>
+          </div>
+          <CursorLink>
+            <div className="rational-responses">
+              <LessonChart
+                title="Magnitude response"
+                symbols={['gain']}
+                xLabel={wAxis}
+                yLabel="|H|"
+                series={[{ label: '|H|', points: responses.magnitude, color: '#bba6ff' }]}
+                selection={selection}
+                link="omega"
+              />
+              <LessonChart
+                title="Phase response"
+                xLabel={wAxis}
+                yLabel="∠H (rad)"
+                series={[{ label: '∠H', points: responses.phase, color: '#68dccb' }]}
+                selection={selection}
+                link="omega"
+              />
+              <LessonChart
+                title="Group delay"
+                xLabel={wAxis}
+                yLabel={ct ? 'τ (s)' : 'τ (samples)'}
+                series={[{ label: 'τ = −dφ/dω', points: responses.delay, color: '#ffbd80' }]}
+                selection={selection}
+                link="omega"
+              />
+            </div>
+          </CursorLink>
+          {measurement.value && measurement.magnitude !== null && (
+            <p className="lesson-readout">
+              At ω = {fmt(measurement.omega)}: H = {complexText(measurement.value)}, |H| ={' '}
+              {fmt(measurement.magnitude)}
+              {measurement.phase !== null && <>, ∠H = {fmt(measurement.phase)} rad</>}
+              {measurement.delay !== null && (
+                <>
+                  , group delay {fmt(measurement.delay)} {ct ? 's' : 'samples'}
+                </>
+              )}
+              .
+            </p>
+          )}
+          <p className="lesson-note">
+            The orange vectors on the plane run from each pole and zero to the probe point. |H| is the
+            product of the zero lengths over the product of the pole lengths. A pole close to the
+            boundary makes its vector short, so |H| peaks and the phase turns quickly there, which is
+            exactly where the group delay is large.
+          </p>
+        </>
       ) : (
         <p className="lesson-note">
           The Fourier integral or sum fails to converge absolutely for this ROC. Change the pole
           positions or ROC to inspect a stable frequency response.
-        </p>
-      )}
-      {response === 'frequency' && measurement.value && measurement.magnitude !== null && (
-        <p className="lesson-readout">
-          At ω = {fmt(measurement.omega)}, H = {complexText(measurement.value)} and |H| ={' '}
-          {fmt(measurement.magnitude)}.
         </p>
       )}
     </>

@@ -293,3 +293,8 @@
   color: #686174;
   line-height: 1.45;
 }
+.sf-raster .sf-hover {
+  border-color: rgba(255, 197, 139, 0.95);
+  border-style: dashed;
+  pointer-events: none;
+}

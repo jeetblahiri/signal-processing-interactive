@@ -218,6 +218,33 @@ export function rationalSystem(spec: RationalSpec) {
     if (!region.stable) return null;
     return at(domain === 'ct' ? { re: 0, im: omega } : polar(1, omega / (2 * Math.PI)));
   }
+  /** Wrapped phase ∠H in radians, or null without a Fourier response or at a zero of H. */
+  function phase(omega: number, region: Region): number | null {
+    const value = frequency(omega, region);
+    if (!value || (value.re === 0 && value.im === 0)) return null;
+    return Math.atan2(value.im, value.re);
+  }
+  /**
+   * Group delay τ(ω) = −dφ/dω in seconds (CT) or samples (DT). Each factor (e − r),
+   * with e = jω or e^(jω), contributes d arg(e − r)/dω = Im(e′/(e − r)), so poles add
+   * and zeros subtract. The sum is exact; no numerical differentiation is involved.
+   */
+  function groupDelay(omega: number, region: Region): number | null {
+    if (!region.stable || !Number.isFinite(omega)) return null;
+    const e = domain === 'ct' ? { re: 0, im: omega } : polar(1, omega / (2 * Math.PI));
+    const slope = domain === 'ct' ? { re: 0, im: 1 } : { re: -e.im, im: e.re };
+    let delay = 0;
+    for (const [roots, sign] of [
+      [poles, 1],
+      [zeros, -1],
+    ] as const)
+      for (const r of roots) {
+        const d = sub(e, r);
+        if (d.re === 0 && d.im === 0) return null;
+        delay += sign * div(slope, d).im;
+      }
+    return delay;
+  }
   const v = domain === 'ct' ? 's' : 'z';
   const factor = (p: Complex) =>
     p.im === 0
@@ -276,5 +303,7 @@ export function rationalSystem(spec: RationalSpec) {
     at,
     impulse,
     frequency,
+    phase,
+    groupDelay,
   };
 }

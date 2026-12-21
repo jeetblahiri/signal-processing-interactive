@@ -25,20 +25,31 @@ import { defaultView } from '../../lib/workspace/model.ts';
 import {
   checkView,
   fitAmplitudeToTraces,
+  linkedCoordinate,
   nextCursor,
   readable,
   ticks,
   translate,
   zoomView,
 } from './viewport.ts';
+import { useLinkedCursor } from './LinkedCursor';
 import './waveform.css';
 
 type Marker = { label: string; x: number; color: string };
+/** Features drawn on request, such as the equation symbol a reader points at. */
+export type WaveHighlight = {
+  label: string;
+  bands?: ReadonlyArray<{ from: number; to: number }>;
+  levels?: ReadonlyArray<number>;
+};
 type Props = {
   experiment: Experiment;
   onView: (view: Viewport) => void;
   onInspectPoint?: (x: number) => void;
   markers?: ReadonlyArray<Marker>;
+  /** Share the inspection cursor with other plots on this axis inside a CursorLink. */
+  link?: string;
+  highlight?: WaveHighlight | null;
 };
 type Bounds = { width: number; height: number };
 type Drag = { start: Point; view: Viewport; changed: boolean };
@@ -202,7 +213,14 @@ function traceSymbol(node: SignalNode, t: string) {
   return node.symbol + (node.domain === 'ct' ? '(' + t + ')' : '[' + t + ']');
 }
 
-export default function Waveform({ experiment, onView, onInspectPoint, markers = [] }: Props) {
+export default function Waveform({
+  experiment,
+  onView,
+  onInspectPoint,
+  markers = [],
+  link,
+  highlight,
+}: Props) {
   const { domain, nodes, selected } = experiment;
   const discrete = domain === 'dt';
   const plotRef = useRef<SVGSVGElement>(null);
@@ -215,7 +233,8 @@ export default function Waveform({ experiment, onView, onInspectPoint, markers =
   const [temp, setTemp] = useState<Viewport | null>(null);
   const [size, setSize] = useState<Bounds>({ width: 640, height: 270 });
   const [mode, setMode] = useState<'inspect' | 'pan'>('inspect');
-  const [probe, setProbe] = useState<number | null>(null);
+  const [ownProbe, setProbe] = useState<number | null>(null);
+  const linked = useLinkedCursor(link);
   const [pinned, setPinned] = useState(false);
   const [sweeping, setSweeping] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -225,8 +244,22 @@ export default function Waveform({ experiment, onView, onInspectPoint, markers =
   const clip = useId().replace(/[^a-zA-Z0-9-]/g, '');
   const hint = useId();
   const view = temp ?? experiment.view;
+  // A cursor from a linked plot shows here until this plot has its own probe.
+  const probe =
+    ownProbe ??
+    (linked && !linked.own ? linkedCoordinate(linked.value, view.xMin, view.xMax, discrete) : null);
+  const publish = linked?.set;
+  useEffect(() => {
+    publish?.(ownProbe);
+  }, [ownProbe, publish]);
+  useEffect(() => () => publish?.(null), [publish]);
   const shown = useMemo(() => nodes.filter((n) => n.visible && n.domain === domain), [nodes, domain]);
-  const box = { left: size.width < 420 ? 41 : 48, right: 22, top: 12, bottom: 42 };
+  const box = {
+    left: size.width < 420 ? 41 : 48,
+    right: 22,
+    top: 12,
+    bottom: 42,
+  };
   const w = Math.max(10, size.width - box.left - box.right),
     h = Math.max(10, size.height - box.top - box.bottom);
   const dx = view.xMax - view.xMin,
@@ -694,6 +727,25 @@ export default function Waveform({ experiment, onView, onInspectPoint, markers =
             <text className="wf-axis-text" x={box.left + w / 2} y={size.height - 5} textAnchor="middle">
               {discrete ? 'Sample index, n' : 'Time (s)'}
             </text>
+            {highlight && (
+              <g className="wf-highlight" clipPath={'url(#' + clip + ')'} pointerEvents="none">
+                {highlight.bands?.map((b, i) => (
+                  <g key={'b' + i}>
+                    <rect
+                      x={Math.min(sx(b.from), sx(b.to))}
+                      y={box.top}
+                      width={Math.max(2, Math.abs(sx(b.to) - sx(b.from)))}
+                      height={h}
+                    />
+                    <line x1={sx(b.from)} x2={sx(b.from)} y1={box.top} y2={box.top + h} />
+                    <line x1={sx(b.to)} x2={sx(b.to)} y1={box.top} y2={box.top + h} />
+                  </g>
+                ))}
+                {highlight.levels?.map((y, i) => (
+                  <line key={'l' + i} x1={box.left} x2={box.left + w} y1={sy(y)} y2={sy(y)} />
+                ))}
+              </g>
+            )}
             <g clipPath={'url(#' + clip + ')'}>
               {paths.map(({ node, line, dots }) => (
                 <g key={node.id} stroke={node.color}>
@@ -720,6 +772,20 @@ export default function Waveform({ experiment, onView, onInspectPoint, markers =
                 </g>
               ))}
             </g>
+            {highlight && (
+              <g className="wf-highlight-label" pointerEvents="none">
+                <rect
+                  x={box.left + 6}
+                  y={box.top + h - 26}
+                  width={Math.min(w - 12, highlight.label.length * 6.6 + 16)}
+                  height={20}
+                  rx={4}
+                />
+                <text x={box.left + 14} y={box.top + h - 12}>
+                  {highlight.label}
+                </text>
+              </g>
+            )}
             {visibleMarkers.map((m, i) => (
               <g key={i} data-marker={m.label} aria-label={m.label + ' at ' + m.x} pointerEvents="none">
                 <line

@@ -1,0 +1,121 @@
+.pole-plane {
+  margin: 0;
+  min-width: 0;
+}
+.pole-plane svg {
+  width: 100%;
+  height: 230px;
+  display: block;
+  border-radius: 10px;
+  user-select: none;
+}
+.pole-plane svg.is-dragging {
+  touch-action: none;
+  cursor: grabbing;
+}
+.pole-plane figcaption {
+  font-size: 13px;
+  margin-top: 5px;
+  color: #56526a;
+  line-height: 1.45;
+}
+.pp-boundary {
+  stroke: #168d7f;
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+}
+.pp-boundary-label {
+  fill: #168d7f;
+  font-size: 9px;
+}
+.pp-status rect {
+  fill: #fff;
+  stroke-width: 1;
+}
+.pp-status text {
+  font-size: 10px;
+  font-weight: 650;
+}
+.pp-status.is-stable rect {
+  stroke: #57b79b;
+}
+.pp-status.is-stable text {
+  fill: #146b58;
+}
+.pp-status.is-unstable rect {
+  stroke: #e3a25a;
+}
+.pp-status.is-unstable text {
+  fill: #8a4b00;
+}
+.pp-pair {
+  stroke: #a995e0;
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.pp-vector {
+  stroke: #e2861b;
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.8;
+}
+.pp-probe rect {
+  fill: #e2861b;
+  stroke: #fff;
+  stroke-width: 1.2;
+}
+.pp-hit {
+  fill: transparent;
+}
+.pp-root.is-draggable {
+  cursor: grab;
+  touch-action: none;
+}
+.pp-root.is-draggable:focus {
+  outline: none;
+}
+.pp-root.is-draggable:focus-visible .pp-hit,
+.pp-root.is-active .pp-hit {
+  fill: rgba(103, 67, 196, 0.14);
+  stroke: #6743c4;
+  stroke-width: 1.2;
+}
+.pole-plane .pp-halo {
+  fill: rgba(255, 179, 107, 0.28);
+  stroke: #f08a24;
+  stroke-width: 2;
+  animation: pp-pulse 1.1s ease-in-out infinite alternate;
+}
+@keyframes pp-pulse {
+  from {
+    stroke-opacity: 1;
+  }
+  to {
+    stroke-opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pole-plane .pp-halo {
+    animation: none;
+  }
+}
+.pole-plane svg.focus-boundary .pp-boundary {
+  stroke: #f08a24;
+  stroke-width: 3.2;
+  stroke-dasharray: none;
+}
+.pole-plane svg.focus-roc .pp-roc {
+  stroke: #f08a24;
+  stroke-width: 2.5;
+  fill-opacity: 1;
+  filter: saturate(1.6);
+}
+.pole-plane .pp-focus-label rect {
+  fill: #2a2433;
+  stroke: #f08a24;
+}
+.pole-plane .pp-focus-label text {
+  fill: #ffd3a3;
+  font-size: 11px;
+  font-weight: 650;
+}

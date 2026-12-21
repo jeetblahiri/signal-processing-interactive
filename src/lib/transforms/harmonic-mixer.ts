@@ -1,6 +1,7 @@
 import type { Experiment } from '../signal-engine/types.ts';
 import { createSource, updateParams, applyBinary } from '../workspace/model.ts';
 import { grid, seriesAt, type Coefficient } from './spectral.ts';
+import { evaluatorRecord, type AudioRecord } from '../audio/render.ts';
 
 export type MixerHarmonic = { order: number; amplitude: number; phase: number; muted: boolean };
 export type MixerPreset = 'pure' | 'square' | 'triangle' | 'pair';
@@ -64,6 +65,25 @@ export function mixerAudioCycle(harmonics: MixerHarmonic[], configured: MixerHar
   const gain = 0.2 / Math.max(1, bound);
   const frames = 2048;
   return Float32Array.from({ length: frames }, (_, i) => gain * seriesAt(coefficients, i / frames, 1));
+}
+
+/**
+ * The fundamental and the mix as audio records, played `speed` times faster from
+ * t = 0. A 1 Hz fundamental at 110× sounds at 110 Hz. `which` lists the tracks to render.
+ */
+export function mixerAudioRecords(
+  harmonics: MixerHarmonic[],
+  active: MixerHarmonic[],
+  fundamental: number,
+  which: ('fundamental' | 'mix')[],
+  speed = 110,
+): AudioRecord[] {
+  const period = 1 / fundamental;
+  const mapping = { domain: 'ct', speed, start: 0 } as const;
+  return which.map((track) => {
+    const coefficients = mixerCoefficients(track === 'mix' ? active : [harmonics[0]]);
+    return evaluatorRecord(track, (t) => seriesAt(coefficients, t, period), mapping);
+  });
 }
 
 export function mixerExperiment(

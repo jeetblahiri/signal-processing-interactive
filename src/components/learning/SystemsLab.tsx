@@ -34,6 +34,24 @@ import {
   type ConvolutionOrientation,
 } from '../../lib/curriculum/convolution-lab.ts';
 import { readable } from '../visualizations/viewport.ts';
+import ListenControls, { PlaybackChoice } from '../audio/ListenControls';
+import {
+  auditionLabels,
+  buzzInput,
+  equationPlayable,
+  equationRecords,
+  noiseInput,
+  type AuditionInput,
+} from '../../lib/audio/sources.ts';
+import { DEFAULT_DT_RATE, DEFAULT_SPEED, evaluatorRecord } from '../../lib/audio/render.ts';
+import PolePlane from '../visualizations/PolePlane';
+import {
+  dragEquationPole,
+  equationRoots,
+  equationTransfer,
+  type EquationRootId,
+} from '../../lib/systems/pole-map.ts';
+import type { Complex } from '../../lib/transforms/rational.ts';
 
 type Props = { lesson: string; experiment: Experiment; load?: (e: Experiment) => void };
 const trace = (label: string, points: Point[], stems = false) => ({ label, points, stems });
@@ -592,6 +610,72 @@ function Network({ input, discrete, dt }: { input: Point[]; discrete: boolean; d
   );
 }
 
+function EquationListen({ model, drive }: { model: EquationModel; drive: (x: number) => number }) {
+  const [source, setSource] = useState<AuditionInput>('buzz'),
+    [speed, setSpeed] = useState<number>(DEFAULT_SPEED),
+    [rate, setRate] = useState<number>(DEFAULT_DT_RATE);
+  const ct = model.domain === 'ct';
+  const playable = equationPlayable(model);
+  const mapping = ct
+    ? ({ domain: 'ct', speed, start: 0 } as const)
+    : ({ domain: 'dt', rate, start: 0 } as const);
+  const pitch = ct
+    ? speed + '× faster, so 1 Hz sounds at ' + speed + ' Hz'
+    : 'at ' +
+      rate.toLocaleString('en-US') +
+      ' samples/s, so 0.25 cycles/sample sounds at ' +
+      readable(0.25 * rate) +
+      ' Hz';
+  return (
+    <ListenControls
+      title="Listen to the filter"
+      tracks={[
+        { key: 'input', label: 'input' },
+        {
+          key: 'output',
+          label: 'output',
+          disabled: playable
+            ? undefined
+            : 'The output is silent here: this system is not BIBO stable, so its response can grow without bound.',
+        },
+      ]}
+      resetKey={JSON.stringify([model, source, speed, rate])}
+      render={(keys) => {
+        const x =
+          source === 'buzz' ? buzzInput(mapping) : source === 'noise' ? noiseInput(mapping) : drive;
+        if (!keys.includes('output')) return [evaluatorRecord('Input', x, mapping)];
+        const { input, output } = equationRecords(model, x, { speed, rate });
+        return [input, output];
+      }}
+      note={
+        <>
+          The input and the zero-state output play from rest for 1.5 s, {pitch}. Both clips share one
+          gain, so frequencies the system attenuates sound quieter. Try white noise through a low-pass,
+          or a pole near −1 in discrete time.
+        </>
+      }
+    >
+      <label>
+        Listening input
+        <select
+          aria-label="Listening input"
+          value={source}
+          onChange={(e) => setSource(e.target.value as AuditionInput)}
+        >
+          {options(auditionLabels)}
+        </select>
+      </label>
+      <PlaybackChoice
+        domain={model.domain}
+        speed={speed}
+        rate={rate}
+        onSpeed={setSpeed}
+        onRate={setRate}
+      />
+    </ListenControls>
+  );
+}
+
 function Equations({ experiment }: { experiment: Experiment }) {
   const [domain, setDomain] = useState<Domain>('ct'),
     [order, setOrder] = useState<1 | 2>(1),
@@ -622,6 +706,19 @@ function Equations({ experiment }: { experiment: Experiment }) {
   } = useMemo(() => observeEquation(x, model, y0, v0), [x, model, y0, v0]);
   const magnitude = equationProbe(model, fc);
   const axis = isDT ? 'Sample index n' : 'Time (s)';
+  const transfer = useMemo(() => equationTransfer(model), [model]);
+  const roots = equationRoots(model);
+  function dragPole(id: string, point: Complex) {
+    const next = dragEquationPole(model, id as EquationRootId, point);
+    if (next.domain === 'dt') {
+      setA(next.a);
+      if (next.order === 2) setB(next.b);
+    } else if (next.model.order === 1) setTau(next.model.tau);
+    else {
+      setOmega(next.model.omega);
+      setZeta(next.model.zeta);
+    }
+  }
   return (
     <>
       <p>
@@ -705,13 +802,36 @@ function Equations({ experiment }: { experiment: Experiment }) {
         )}
       </div>
       <p className="lesson-readout">{eq}</p>
+      <div className="equation-plane">
+        <PolePlane
+          domain={domain}
+          extent={isDT ? 1.6 : 8}
+          roots={roots.map((r) => ({ ...r, kind: 'pole' as const, draggable: true }))}
+          region={transfer.region}
+          originZeros={isDT ? order : 0}
+          pairs={roots.length === 2 && roots[0].root.im !== 0 ? [['upper', 'lower']] : []}
+          probe={2 * Math.PI * fc}
+          onDrag={dragPole}
+          step={isDT ? 0.05 : 0.25}
+        />
+        <p className="lesson-note">
+          Drag a pole to change the equation.{' '}
+          {isDT
+            ? 'Inside the unit circle the impulse response decays; a negative pole makes it alternate.'
+            : order === 1
+              ? 'The pole sits at s = −1/τ, so moving it left shortens the time constant.'
+              : 'The pair sits at −ζω₀ ± jω₀√(1 − ζ²). Its distance from the origin is ω₀ and its angle sets the damping. Drag it onto the real axis for critical damping.'}
+        </p>
+      </div>
       <LessonChart
         title="Driven response"
         xLabel={axis}
         series={[trace('Input x', input, isDT), trace('Output y', response, isDT)]}
       />
+      <EquationListen model={model} drive={x} />
       <LessonChart
         title="Zero-state impulse response"
+        symbols={['impulse']}
         xLabel={axis}
         series={[trace('Impulse response h', h, isDT)]}
       />

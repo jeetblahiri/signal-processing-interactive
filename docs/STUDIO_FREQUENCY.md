@@ -34,6 +34,8 @@ Every frame is transformed at the next power-of-two length. Frame time is its ce
 
 The heatmap pools maxima into at most 640 time columns and 256 frequency rows. Its dB palette spans up to 80 dB below the largest measurement with a lower display bound of −120 dB. Click a cell or use arrow keys on the heatmap to change the probe. The frame and frequency sliders provide the same full-resolution values through the keyboard. A single frame can display one spectrum without showing temporal evolution.
 
+The spectrogram view adds the analysed record above the heatmap, with the selected frame's samples shaded, and the selected frame's spectrum below it. Hovering any of the three moves dashed crosshairs in the others. Clicking the record selects the frame centred nearest that time, and clicking the frame spectrum selects a bin. On the single spectrum, a click selects the bin shown in the Fourier bin inspector.
+
 ## CSV
 
 **Export spectrum CSV** writes every physical FFT bin, including bins combined for on-screen rendering. Fields identify the bin index, frequency and units, one-sided linear amplitude, dB re 1 amplitude unit, window, acquired sample count, FFT length, sample rate, and first sample coordinate. A numeric `-Infinity` entry denotes an exactly zero amplitude. Source and operation-chain parameters are available in the companion experiment JSON.
