@@ -32,9 +32,11 @@ import {
   Compass,
   LibraryBig,
   Search,
+  Link2,
+  Presentation as PresentationIcon,
 } from 'lucide-react';
 import type { Experiment, Generator, Params } from '../../lib/signal-engine/types';
-import { validateGraph } from '../../lib/signal-engine/index';
+import { equation, validateGraph } from '../../lib/signal-engine/index';
 import {
   initialExperiment,
   createHistory,
@@ -58,7 +60,36 @@ import {
   autosave,
   restoreAutosave,
   MAX_EXPERIMENT_BYTES,
+  decodeShare,
+  isShareHash,
 } from '../../lib/workspace/index';
+import {
+  challengeTarget,
+  closeChallenge,
+  concealChallenge,
+  openChallenge,
+  overlayPrediction,
+  submitChallenge,
+} from '../../lib/workspace/challenge';
+import { lessonWorkspace } from '../../lib/workspace/lesson-workspaces';
+import type { LabSettings } from '../../lib/curriculum/lab-settings';
+import {
+  presentationViews,
+  stepStudio,
+  studioPosition,
+  viewNames,
+  type Step,
+} from '../../lib/curriculum/presentation';
+import { studioPrograms } from '../../lib/export/index';
+import {
+  PlotScale,
+  PRESENTING_SCALE,
+  PresentationBar,
+  usePresentationKeys,
+} from '../presentation/Presentation';
+import ShareDialog from '../sharing/ShareDialog';
+import ChallengePanel from '../sharing/ChallengePanel';
+import { download } from '../files';
 import Instruments from './Instruments';
 import Examples, { ExamplesButton } from './Examples';
 import CommandPalette from './CommandPalette';
@@ -94,18 +125,9 @@ type Panel =
   | 'examples'
   | 'samples-import'
   | 'glossary'
+  | 'share'
   | null;
 type Saved = ReturnType<typeof listExperiments>;
-function download(content: string, name: string, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type })),
-    a = document.createElement('a');
-  a.download = name;
-  a.href = url;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 function Logomark() {
   return (
     <span className="brand-icon">
@@ -136,12 +158,19 @@ export default function Studio() {
   const [lessonTarget, setLessonTarget] = useState<{
       id?: string;
       section?: LessonSection;
+      concept?: string;
+      /** Lab controls from a shared link. */
+      settings?: LabSettings;
       key: number;
     }>({ key: 0 }),
     [searching, setSearching] = useState(false),
     [shortcut, setShortcut] = useState('Ctrl K'),
     [touring, setTouring] = useState(false),
     [welcome, setWelcome] = useState(false),
+    [viaLink, setViaLink] = useState(false),
+    [presenting, setPresenting] = useState(false),
+    [presentingControls, setPresentingControls] = useState(false),
+    [showCode, setShowCode] = useState(false),
     [course, setCourse] = useState<{ completed: number; next?: string } | null>(null);
   const upload = useRef<HTMLInputElement>(null),
     toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null),
@@ -185,6 +214,48 @@ export default function Studio() {
     }
     setReady(true);
   }, [tell]);
+  // Open a shared link now, and again if one is pasted into the address bar later.
+  useEffect(() => {
+    const open = async () => {
+      const { hash, pathname, search } = window.location;
+      if (!isShareHash(hash)) return;
+      // Take the link out of the address first, so a reload keeps the student's own work.
+      window.history.replaceState(window.history.state, '', pathname + search);
+      setViaLink(true);
+      try {
+        const shared = await decodeShare(hash);
+        const next = shared.experiment;
+        if (next) setHistory((h) => historyReducer(h, { type: 'commit', next }));
+        setSearching(false);
+        setTouring(false);
+        if (shared.kind === 'studio') {
+          setPanel(null);
+          setMobileView('rack');
+        } else {
+          setLessonTarget((t) => ({
+            id: shared.lesson,
+            section: 'lesson-experiment',
+            settings: shared.settings,
+            key: t.key + 1,
+          }));
+          setPanel('learning');
+        }
+        tell(
+          next
+            ? 'Shared ' +
+                (openChallenge(next) ? 'challenge' : shared.kind === 'lab' ? 'lab' : 'workspace') +
+                ' opened. Undo in the Studio restores your own workspace.'
+            : 'Shared lab opened.',
+        );
+      } catch (e) {
+        tell((e as Error).message, true);
+      }
+    };
+    void open();
+    const changed = () => void open();
+    window.addEventListener('hashchange', changed);
+    return () => window.removeEventListener('hashchange', changed);
+  }, [tell]);
   useEffect(() => {
     if (!ready) return;
     setAutosaveOK(false);
@@ -210,6 +281,12 @@ export default function Studio() {
   }, [exp, ready, tell]);
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
+      if (e.altKey && !e.metaKey && !e.ctrlKey && e.code === 'KeyP') {
+        if ((e.target as HTMLElement).closest('input,textarea,select,dialog')) return;
+        e.preventDefault();
+        setPresenting((on) => !on);
+        return;
+      }
       if (!(e.metaKey || e.ctrlKey)) return;
       const k = e.key.toLowerCase();
       if (k === 'k' && !e.shiftKey && !e.altKey) {
@@ -236,7 +313,11 @@ export default function Studio() {
   const node = exp.nodes.find((n) => n.id === exp.selected && n.domain === exp.domain);
   const walking = exp.instruments?.monitor === 'chain';
   const convolving = exp.instruments?.monitor === 'convolution';
+  // An open challenge hides everything that would print the mystery signal's values.
+  const challenge = openChallenge(exp),
+    secret = challenge !== undefined;
   const predicting =
+    secret ||
     (walking && exp.instruments?.chainMode === 'predict') ||
     (convolving && exp.instruments?.convolutionMode === 'predict');
   const stages = useMemo(
@@ -282,6 +363,8 @@ export default function Studio() {
     setMobileView('inspector');
   };
   const params = (p: Params, group?: string) => {
+    if (challenge?.target === inspected?.id)
+      throw new Error('Submit your prediction before changing the mystery signal.');
     const next = updateParams(exp, inspected!.id, p);
     commit(next, group);
   };
@@ -325,8 +408,8 @@ export default function Studio() {
       /* The welcome reappears next visit when storage is unavailable. */
     }
   };
-  const openLesson = (id?: string, section?: LessonSection) => {
-    setLessonTarget((t) => ({ id, section, key: t.key + 1 }));
+  const openLesson = (id?: string, section?: LessonSection, concept?: string) => {
+    setLessonTarget((t) => ({ id, section, concept, key: t.key + 1 }));
     setPanel('learning');
   };
   useEffect(() => {
@@ -340,11 +423,44 @@ export default function Studio() {
       close();
       tell('Example opened. Undo restores the previous workspace.');
     });
+  const openLessonWorkspace = (id: string) =>
+    attempt(() => {
+      commit(lessonWorkspace(id));
+      setMobileView('rack');
+      close();
+      tell('Lesson workspace opened. Undo restores the previous workspace.');
+      // The Studio is hidden until this renders.
+      requestAnimationFrame(() => monitorRef.current?.scrollIntoView({ block: 'start' }));
+    });
+  const startPresenting = () => {
+    if (!learningOpen) close();
+    setPresenting(true);
+  };
+  useEffect(() => {
+    if (!presenting) return;
+    const root = document.documentElement;
+    root.dataset.presenting = 'true';
+    window.scrollTo?.({ top: 0 });
+    return () => {
+      delete root.dataset.presenting;
+    };
+  }, [presenting]);
+  const present = (step: Step) =>
+    attempt(() => {
+      const next = stepStudio(exp, step);
+      if (next === exp) return;
+      // Views and positions are display settings, so only a new selection needs an Undo step.
+      if (next.selected === exp.selected) display(next.instruments!);
+      else commit(next);
+    });
+  usePresentationKeys(presenting && !learningOpen, present, () => setPresenting(false));
+  const position = presenting ? studioPosition(exp) : null;
+  const viewIndex = presentationViews(exp).indexOf(exp.instruments?.monitor ?? 'time');
   const go = (target: SearchTarget) => {
     setSearching(false);
     switch (target.kind) {
       case 'lesson':
-        return openLesson(target.lesson, target.section);
+        return openLesson(target.lesson, target.section, target.concept);
       case 'example':
         return loadExample(target.example);
       case 'signal':
@@ -365,12 +481,18 @@ export default function Studio() {
             return setPanel('glossary');
           case 'help':
             return setPanel('help');
+          case 'share':
+            return setPanel('share');
+          case 'present':
+            return startPresenting();
           case 'tour':
             close();
+            setPresenting(false);
             return setTouring(true);
         }
     }
   };
+  const visibleExp = useMemo(() => concealChallenge(exp), [exp]);
   const nextLesson = lessons.find((l) => l.id === course?.next);
   const makeFile = (csv: boolean) =>
     attempt(() => {
@@ -408,7 +530,7 @@ export default function Studio() {
       return { ...exp, nodes };
     });
   return (
-    <>
+    <PlotScale value={presenting ? PRESENTING_SCALE : 1}>
       <header className="app-bar">
         <div className="brand">
           <Logomark />
@@ -447,6 +569,15 @@ export default function Studio() {
             <Monitor size={15} /> Local workspace
           </span>
           <button
+            className="icon-btn present-toggle"
+            title="Presentation mode (Alt / ⌥ + P)"
+            aria-label="Presentation mode"
+            aria-keyshortcuts="Alt+P"
+            onClick={startPresenting}
+          >
+            <PresentationIcon size={19} />
+          </button>
+          <button
             className="icon-btn"
             title="Studio help"
             aria-label="Studio help"
@@ -456,7 +587,36 @@ export default function Studio() {
           </button>
         </div>
       </header>
-      <main className="shell" hidden={learningOpen}>
+      <main
+        className="shell"
+        hidden={learningOpen}
+        data-controls={presenting ? (presentingControls ? 'open' : 'closed') : undefined}
+      >
+        {presenting && !learningOpen && (
+          <>
+            <PresentationBar
+              title={exp.title}
+              position={
+                viewNames[exp.instruments?.monitor ?? 'time'] +
+                (position ? ` · ${position.label} ${position.index} of ${position.count}` : '')
+              }
+              vertical="view"
+              step={present}
+              exit={() => setPresenting(false)}
+              controls={{
+                open: presentingControls,
+                toggle: () => setPresentingControls((open) => !open),
+              }}
+            />
+            {node && (
+              <p className="presentation-caption">
+                <i style={{ background: node.color }} aria-hidden="true" />
+                <strong>{node.name}</strong>
+                {!predicting && viewIndex < 3 && <code>{equation(exp.nodes, node.id)}</code>}
+              </p>
+            )}
+          </>
+        )}
         <div className="hero">
           <div>
             <div className="context-line">
@@ -465,7 +625,7 @@ export default function Studio() {
             </div>
             <h1>Signal Studio</h1>
             <p>Construct, transform, and inspect signals in real time.</p>
-            {course && !welcome && (
+            {course && (!welcome || viaLink) && (
               <button
                 className="course-chip"
                 onClick={() => openLesson(nextLesson?.id)}
@@ -525,7 +685,11 @@ export default function Studio() {
                     onClick={() => setExporting(false)}
                   />
                   <div className="popover">
-                    <button onClick={() => makeFile(false)}>
+                    <button
+                      disabled={secret}
+                      title={secret ? 'The file would show the hidden values' : undefined}
+                      onClick={() => makeFile(false)}
+                    >
                       <FileCode2 />
                       Experiment JSON
                     </button>
@@ -546,13 +710,19 @@ export default function Studio() {
                 </>
               )}
             </div>
+            <button className="button" title="Share as a link" onClick={() => setPanel('share')}>
+              <Link2 size={15} />
+              Share
+            </button>
             <button className="primary save-button" onClick={showSave}>
               <Save size={16} />
-              Save experiment
+              <span>
+                Save<span className="wide-only"> experiment</span>
+              </span>
             </button>
           </div>
         </div>
-        {welcome && (
+        {welcome && !viaLink && (
           <Welcome
             startCourse={() => {
               dismissWelcome();
@@ -626,7 +796,24 @@ export default function Studio() {
             }
           />
           <div className="central" ref={monitorRef}>
+            {exp.instruments?.challenge && challengeTarget(exp) && (
+              <ChallengePanel
+                key={exp.instruments.challenge.target + exp.instruments.challenge.prompt}
+                exp={exp}
+                submit={(answers) => perform(() => submitChallenge(exp, answers))}
+                overlay={() =>
+                  attempt(() => {
+                    commit(overlayPrediction(exp));
+                    tell('Your prediction is now a second signal in the rack.');
+                  })
+                }
+                finish={() => perform(() => closeChallenge(exp))}
+                select={(id) => perform(() => selectSignal(exp, id))}
+              />
+            )}
             <Instruments
+              locked={secret}
+              openWorkspaceLesson={(id) => openLesson(id)}
               exp={exp}
               node={node}
               onView={(view) => perform(() => ({ ...exp, view }))}
@@ -657,11 +844,18 @@ export default function Studio() {
             />
             <Rack
               predicting={predicting}
+              locked={challenge?.target}
               exp={exp}
               select={select}
               visible={(id) => perform(() => toggleVisible(exp, id))}
               rename={rename}
-              remove={(id) => perform(() => removeSignal(exp, id))}
+              remove={(id) =>
+                perform(() => {
+                  const next = removeSignal(exp, id);
+                  // A finished challenge ends with the signal it was about.
+                  return exp.instruments?.challenge?.target === id ? closeChallenge(next) : next;
+                })
+              }
             />
           </div>
           <Inspector
@@ -672,9 +866,14 @@ export default function Studio() {
             node={inspected}
             walking={walking}
             predicting={predicting}
+            hidden={challenge && challenge.target === inspected?.id ? challenge.hidden : undefined}
+            learn={openLesson}
+            showCode={showCode}
+            onShowCode={setShowCode}
+            programs={() => studioPrograms(exp, inspected!.id)}
             finish={finish}
             openConvolution={() => {
-              if (isConvolutionNode(inspected)) {
+              if (isConvolutionNode(inspected) && !secret) {
                 commit(showConvolution(exp, inspected));
                 monitorRef.current?.scrollIntoView({ block: 'start' });
               }
@@ -770,6 +969,18 @@ export default function Studio() {
             commit(next);
             setMobileView('inspector');
             tell('Samples added as an editable sequence.');
+          }}
+        />
+      )}
+      {panel === 'share' && (
+        <ShareDialog
+          exp={exp}
+          close={close}
+          tryChallenge={(next) => {
+            commit(next);
+            setMobileView('rack');
+            close();
+            tell('Challenge opened. Undo returns to your workspace.');
           }}
         />
       )}
@@ -946,7 +1157,54 @@ export default function Studio() {
                 <dt>Redo</dt>
                 <dd>Ctrl / ⌘ + Shift + Z</dd>
               </div>
+              <div>
+                <dt>Search everything</dt>
+                <dd>Ctrl / ⌘ + K</dd>
+              </div>
+              <div>
+                <dt>Presentation mode</dt>
+                <dd>Alt / ⌥ + P</dd>
+              </div>
+              <div>
+                <dt>Presenting: signal, stage or slide</dt>
+                <dd>← →</dd>
+              </div>
+              <div>
+                <dt>Presenting: view or lesson</dt>
+                <dd>↑ ↓</dd>
+              </div>
+              <div>
+                <dt>End the presentation</dt>
+                <dd>Esc</dd>
+              </div>
             </dl>
+            <h3>
+              <GraduationCap />
+              Learn the math
+            </h3>
+            <p>
+              Learn the math opens the exact concept behind the current view or signal. In a lesson,
+              Experiment in Studio opens a matching workspace with one thing to try. Code &amp; Math in
+              the inspector turns the selected signal into Python, MATLAB and LaTeX.
+            </p>
+            <h3>
+              <PresentationIcon />
+              Present to a class
+            </h3>
+            <p>
+              Presentation mode enlarges the plots and hides everything else. Arrow keys and presentation
+              clickers step through signals and views, or through the slides of a lesson. Select Controls
+              to change parameters while you present.
+            </p>
+            <h3>
+              <Link2 />
+              Share a link or a challenge
+            </h3>
+            <p>
+              Share copies the whole workspace into a link. An instructor challenge hides chosen values
+              until the student submits a prediction. In a lesson, Share this lab keeps the current
+              control settings.
+            </p>
             <h3>
               <HardDrive />
               Move an experiment
@@ -969,13 +1227,19 @@ export default function Studio() {
           }
           initialLesson={lessonTarget.id}
           initialSection={lessonTarget.section}
+          initialConcept={lessonTarget.concept}
+          initialSettings={lessonTarget.settings}
+          openWorkspace={openLessonWorkspace}
+          presenting={presenting}
+          startPresenting={startPresenting}
+          stopPresenting={() => setPresenting(false)}
           requestKey={lessonTarget.key}
           close={close}
           load={(next) => {
             commit(next);
             close();
           }}
-          current={exp}
+          current={visibleExp}
         />
       )}
       {panel === 'glossary' && <Glossary close={close} openLesson={(id) => openLesson(id)} />}
@@ -990,6 +1254,6 @@ export default function Studio() {
           </button>
         </div>
       )}
-    </>
+    </PlotScale>
   );
 }

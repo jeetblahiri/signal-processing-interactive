@@ -33,6 +33,7 @@ import {
   zoomView,
 } from './viewport.ts';
 import { useLinkedCursor } from './LinkedCursor';
+import { usePlotScale } from '../presentation/Presentation';
 import './waveform.css';
 
 type Marker = { label: string; x: number; color: string };
@@ -231,7 +232,10 @@ export default function Waveform({
   const wheelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const commit = useRef(onView);
   const [temp, setTemp] = useState<Viewport | null>(null);
-  const [size, setSize] = useState<Bounds>({ width: 640, height: 270 });
+  const [measured, setSize] = useState<Bounds>({ width: 640, height: 270 });
+  // Presentation mode draws on a smaller canvas that the viewBox enlarges.
+  const scale = usePlotScale();
+  const size = { width: measured.width / scale, height: measured.height / scale };
   const [mode, setMode] = useState<'inspect' | 'pan'>('inspect');
   const [ownProbe, setProbe] = useState<number | null>(null);
   const linked = useLinkedCursor(link);
@@ -384,8 +388,8 @@ export default function Waveform({
       if (!(e.ctrlKey || e.metaKey) || !elem) return;
       e.preventDefault();
       const rect = elem.getBoundingClientRect();
-      const ax = clamp((e.clientX - rect.left - box.left) / w, 0, 1);
-      const ay = 1 - clamp((e.clientY - rect.top - box.top) / h, 0, 1);
+      const ax = clamp(((e.clientX - rect.left) / scale - box.left) / w, 0, 1);
+      const ay = 1 - clamp(((e.clientY - rect.top) / scale - box.top) / h, 0, 1);
       const proposed = zoomView(
         renderView.current,
         Math.exp(clamp(e.deltaY * 0.004, -0.8, 0.8)),
@@ -412,7 +416,7 @@ export default function Waveform({
     }
     elem.addEventListener('wheel', wheel, { passive: false });
     return () => elem.removeEventListener('wheel', wheel);
-  }, [domain, box.left, box.top, w, h]);
+  }, [domain, box.left, box.top, w, h, scale]);
   useEffect(() => {
     if (previousView.current.domain !== domain || previousView.current.view !== experiment.view) {
       setSweeping(false);
@@ -472,7 +476,7 @@ export default function Waveform({
   }
   function local(e: PointerEvent<SVGSVGElement>) {
     const r = e.currentTarget.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    return { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale };
   }
   function probeAt(x: number) {
     const t = view.xMin + clamp((x - box.left) / w, 0, 1) * dx;

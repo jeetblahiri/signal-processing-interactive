@@ -618,3 +618,47 @@
     line-height: 1.5;
   }
 }
+.example-guide .text-btn {
+  margin: 7px 0 1px 14px;
+}
+.locked-params {
+  display: grid;
+  gap: 0;
+}
+.locked-params div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.86rem;
+}
+.locked-params dd {
+  font-weight: 620;
+}
+.inspector .learn-math {
+  margin: 2px 15px 10px;
+  text-align: left;
+}
+.inspector .tab-pair > button {
+  padding-inline: 5px;
+  white-space: nowrap;
+  font-size: 0.77rem;
+}
+/* Four hero actions fit one phone row only with a short Save label; wrap before overflowing. */
+@media (max-width: 480px) {
+  .hero-actions {
+    flex-wrap: wrap;
+  }
+  .hero-actions .wide-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .hero-actions .button,
+  .hero-actions .save-button {
+    padding-inline: 10px;
+  }
+}

@@ -1,5 +1,5 @@
 import { useState, useMemo, type CSSProperties } from 'react';
-import { SlidersHorizontal, Activity, GitMerge, Plus, Check, Sigma } from 'lucide-react';
+import { SlidersHorizontal, Activity, GitMerge, GraduationCap, Plus, Check, Sigma } from 'lucide-react';
 import type {
   BinaryOp,
   Experiment,
@@ -11,11 +11,21 @@ import type {
 import { paramSpecs, analyze } from '../../lib/signal-engine/index';
 import { operationLabel, nodeType, WaveGlyph } from './catalog';
 import { readingFor, signalGuide } from '../../lib/curriculum/signal-guide';
+import { signalTheory } from '../../lib/curriculum/theory-links';
+import type { Programs } from '../../lib/export/index';
+import CodeMath from '../export/CodeMath';
 import { Modal } from './Modal';
 import AdvancedOperations from './AdvancedOperations';
 type Props = {
   walking?: boolean;
   predicting?: boolean;
+  /** Parameters an open challenge hides. The node's other values are locked. */
+  hidden?: string[];
+  learn: (lesson: string, section: 'lesson-theory', concept: string) => void;
+  /** The Code & Math tab stays open while other signals are selected. */
+  showCode: boolean;
+  onShowCode: (open: boolean) => void;
+  programs: () => Programs;
   openConvolution: () => void;
   commit: (next: Experiment) => void;
   report: (message: string) => void;
@@ -165,14 +175,21 @@ export default function Inspector({
   editOp,
   walking = false,
   predicting = false,
+  hidden,
+  learn,
+  showCode,
+  onShowCode,
+  programs,
   openConvolution,
 }: Props) {
-  const [tab, setTab] = useState('Parameters'),
+  const [ownTab, setTab] = useState('Parameters'),
     [editing, setEditing] = useState(false),
     [op, setOp] = useState<UnaryOp | BinaryOp>('shift'),
     [value, setValue] = useState('1'),
     [other, setOther] = useState('');
   const source = node?.expression.kind === 'source' ? node.expression : null;
+  const tab = showCode && !predicting ? 'Code & Math' : ownTab;
+  const math = node && signalTheory(node);
   const bin = op === 'add' || op === 'subtract' || op === 'multiply';
   const opts = exp.nodes.filter((n) => n.domain === node?.domain);
   const selectedOther =
@@ -218,15 +235,49 @@ export default function Inspector({
             <span className="mono selected-symbol">{node.symbol}</span>
           </div>
           <div className="tab-pair" role="group" aria-label="Inspector views">
-            {['Parameters', 'Operations'].map((t) => (
-              <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
+            {['Parameters', 'Operations', 'Code & Math'].map((t) => (
+              <button
+                key={t}
+                aria-pressed={tab === t}
+                disabled={t === 'Code & Math' && predicting}
+                title={
+                  t === 'Code & Math' && predicting
+                    ? 'Available after you check your prediction'
+                    : undefined
+                }
+                onClick={() => {
+                  onShowCode(t === 'Code & Math');
+                  if (t !== 'Code & Math') setTab(t);
+                }}
+              >
                 {t}
               </button>
             ))}
           </div>
-          {tab === 'Parameters' ? (
+          {tab === 'Code & Math' ? (
+            <CodeMath title={node.name} build={programs} />
+          ) : tab === 'Parameters' ? (
             <div className="param-area">
-              {source ? (
+              {source && hidden ? (
+                <>
+                  <dl className="locked-params">
+                    {paramSpecs(source.generator, node.domain).map((spec) => (
+                      <div key={spec.key}>
+                        <dt>{spec.label}</dt>
+                        <dd>
+                          {hidden.includes(spec.key)
+                            ? 'Hidden'
+                            : fmt(source.params[spec.key] as number, 6) +
+                              (spec.unit ? ' ' + spec.unit : '')}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="parameter-note">
+                    Submit your prediction to reveal and edit these values.
+                  </p>
+                </>
+              ) : source ? (
                 <>
                   {paramSpecs(source.generator, node.domain).map((spec) => {
                     const v = source.params[spec.key] as number;
@@ -314,7 +365,11 @@ export default function Inspector({
                   {node.expression.kind === 'binary' &&
                     node.expression.op === 'convolve' &&
                     exp.instruments?.monitor !== 'convolution' && (
-                      <button className="button full" onClick={openConvolution}>
+                      <button
+                        className="button full"
+                        disabled={Boolean(exp.instruments?.challenge) && predicting}
+                        onClick={openConvolution}
+                      >
                         Inspect convolution
                       </button>
                     )}
@@ -432,6 +487,15 @@ export default function Inspector({
               </button>
               <AdvancedOperations exp={exp} commit={commit} report={report} />
             </div>
+          )}
+          {math && (
+            <button
+              className="text-btn learn-math"
+              onClick={() => learn(math.lesson, 'lesson-theory', math.concept)}
+            >
+              <GraduationCap size={15} />
+              Learn the math: {math.concept}
+            </button>
           )}
           {!predicting && (
             <>

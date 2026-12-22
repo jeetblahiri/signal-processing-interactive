@@ -1516,17 +1516,6 @@ export const theory: Record<string, LessonTheory> = {
   },
 };
 
-/** The lesson that explains what a Studio monitor or inspection tool shows. */
-export function studioTheoryLesson(monitor: string, tool: string, domain: 'ct' | 'dt') {
-  if (monitor === 'frequency') return tool === 'spectrogram' ? 'stft' : 'dft';
-  if (monitor === 'chain') return 'transformations';
-  if (monitor === 'convolution') return domain === 'dt' ? 'convolution-dt' : 'convolution-ct';
-  if (monitor === 'sampling') return 'sampling';
-  if (tool === 'measure') return 'classification';
-  if (tool === 'trace') return 'systems';
-  return domain === 'dt' ? 'representations' : 'fundamentals';
-}
-
 export function lessonTheory(id: string): LessonTheory | undefined {
   return theory[id];
 }

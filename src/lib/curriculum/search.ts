@@ -26,9 +26,18 @@ export const kindLabels: Record<SearchKind, string> = {
 export type LessonSection =
   'lesson-theory' | 'lesson-experiment' | 'lesson-practice' | 'lesson-check' | 'lesson-summary';
 export type CommandId =
-  'studio' | 'learning' | 'experiments' | 'examples' | 'glossary' | 'help' | 'tour';
+  | 'studio'
+  | 'learning'
+  | 'experiments'
+  | 'examples'
+  | 'share'
+  | 'present'
+  | 'glossary'
+  | 'help'
+  | 'tour';
 export type SearchTarget =
-  | { kind: 'lesson'; lesson: string; section: LessonSection }
+  /** `concept` is a theory concept's title, for a jump straight to it. */
+  | { kind: 'lesson'; lesson: string; section: LessonSection; concept?: string }
   | { kind: 'example'; example: ExampleId }
   | { kind: 'signal'; generator: Generator }
   | { kind: 'command'; command: CommandId };
@@ -71,6 +80,18 @@ const commands: { id: CommandId; title: string; detail: string; keywords: string
     title: 'Open saved experiments',
     detail: 'Experiments saved in this browser.',
     keywords: 'saved load files',
+  },
+  {
+    id: 'share',
+    title: 'Share this workspace',
+    detail: 'Copy a link that holds the workspace, or make a challenge with hidden values.',
+    keywords: 'link url instructor challenge student send',
+  },
+  {
+    id: 'present',
+    title: 'Start presentation mode',
+    detail: 'Enlarged plots or lesson slides for a projector, stepped with the arrow keys.',
+    keywords: 'lecture projector slides classroom fullscreen',
   },
   {
     id: 'glossary',
@@ -128,7 +149,7 @@ export function buildSearchIndex(): SearchEntry[] {
         context: l.title,
         detail: stripSymbols(c.body),
         action: 'Read it in the lesson',
-        target: { kind: 'lesson', lesson: l.id, section: 'lesson-theory' },
+        target: { kind: 'lesson', lesson: l.id, section: 'lesson-theory', concept: c.title },
       }),
     );
     t.equations.forEach((e, k) =>

@@ -1,0 +1,280 @@
+/*
+ * Presentation mode for a projector: black text on white, plots on black, no page chrome.
+ * Text uses rem units, so enlarging the root size enlarges all of it. Plots enlarge their
+ * own text, lines and markers through PlotScale.
+ */
+:root[data-presenting] {
+  --ink: #000;
+  --muted: #2b2b33;
+  --line: #55555f;
+  --purple: #4a1fb0;
+  font-size: clamp(17px, 1.35vw, 26px);
+  background: #fff;
+}
+:root[data-presenting] body {
+  background: #fff;
+}
+[data-presenting] .app-bar,
+[data-presenting] .hero,
+[data-presenting] .welcome,
+[data-presenting] .experiment-bar,
+[data-presenting] .mobile-tools,
+[data-presenting] .library,
+[data-presenting] .rack,
+[data-presenting] .notebook,
+[data-presenting] .status-bar,
+[data-presenting] .course-header,
+[data-presenting] .course-nav,
+[data-presenting] .lesson-heading,
+[data-presenting] .lesson-sections,
+[data-presenting] .guided-steps,
+[data-presenting] .share-lab,
+[data-presenting] .wf-header,
+[data-presenting] .wf-readout,
+[data-presenting] .wf-bottom-tools,
+[data-presenting] [data-controls='closed'] .instrument-bar,
+[data-presenting] [data-controls='closed'] .inspector {
+  display: none;
+}
+[data-presenting] .shell {
+  max-width: none;
+  padding: 0 clamp(14px, 2vw, 40px) 24px;
+}
+[data-presenting] .studio-grid,
+[data-presenting] .course-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-presenting] [data-controls='open'] .studio-grid {
+  grid-template-columns: minmax(0, 1fr) clamp(270px, 25vw, 460px);
+}
+[data-presenting] .studio-grid .central,
+[data-presenting] .studio-grid .inspector {
+  display: grid;
+}
+[data-presenting] [data-controls='closed'] .studio-grid .inspector {
+  display: none;
+}
+[data-presenting] .panel {
+  box-shadow: none;
+}
+
+.presentation-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 10px 0;
+  background: #fff;
+  border-bottom: 2px solid #000;
+}
+.presentation-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.presentation-title strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.presentation-title span {
+  font-size: 0.78rem;
+}
+.presentation-steps,
+.presentation-actions {
+  display: flex;
+  gap: 5px;
+}
+.presentation-steps .icon-btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #55555f;
+  color: #000;
+}
+.presentation-steps .icon-btn:hover {
+  background: #ece6fb;
+}
+.presentation-actions .button {
+  min-height: 40px;
+  border-color: #55555f;
+  color: #000;
+}
+.presentation-actions .button[aria-pressed='true'] {
+  background: #000;
+  color: #fff;
+}
+.presentation-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+  margin-bottom: 12px;
+  font-size: 1.3rem;
+}
+.presentation-caption i {
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #000;
+}
+.presentation-caption code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 1.15rem;
+}
+
+/* Plots: black canvas, white labels, brighter grid, heavier traces. */
+[data-presenting] .wf-screen,
+[data-presenting] .lesson-chart,
+[data-presenting] .cv-plot {
+  background: #000;
+  color: #fff;
+}
+[data-presenting] .wf-panel {
+  border: 0;
+}
+[data-presenting] .wf-screen {
+  margin: 0;
+}
+[data-presenting] .wf-stage {
+  height: clamp(280px, 100vh - 230px, 1100px);
+}
+[data-presenting] .wf-svg {
+  height: 100%;
+}
+[data-presenting] .wf-panel svg.wf-svg text,
+[data-presenting] .lesson-chart svg text,
+[data-presenting] .cv-plot svg text {
+  fill: #fff;
+}
+[data-presenting] .wf-axis-name,
+[data-presenting] .wf-legend span,
+[data-presenting] .lesson-chart figcaption,
+[data-presenting] .lesson-chart .lc-top,
+[data-presenting] .cv-plot figcaption {
+  color: #fff;
+}
+[data-presenting] .wf-legend span,
+[data-presenting] .lesson-chart .lc-top,
+[data-presenting] .cv-legend {
+  font-size: 0.95rem;
+}
+[data-presenting] .wf-grid path,
+[data-presenting] .wf-grid line {
+  stroke: #5b6176;
+}
+[data-presenting] .lesson-chart .lc-responsive-plot {
+  height: clamp(260px, 46vh, 800px);
+}
+[data-presenting] .learning-experiment {
+  border: 0;
+}
+[data-presenting] .learning-experiment > header {
+  padding: 0 0 10px;
+}
+[data-presenting] .lesson-stage {
+  padding: 0;
+}
+
+/* Lesson slides */
+.lesson-slide {
+  display: grid;
+  align-content: center;
+  gap: clamp(18px, 3vh, 38px);
+  min-height: calc(100vh - 130px);
+  max-width: 34em;
+  margin: 0 auto;
+  padding: 10px 0 30px;
+  font-size: clamp(1.15rem, 1.75vw, 2.1rem);
+  line-height: 1.5;
+}
+.lesson-slide h2 {
+  font-size: 1.75em;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+.slide-title h2 {
+  font-size: 2.5em;
+}
+.slide-equations {
+  display: grid;
+  gap: 0.9em;
+}
+.slide-equations figure {
+  margin: 0;
+  padding: 0.2em 0 0.2em 0.9em;
+  border-left: 5px solid var(--purple);
+}
+.slide-equations figcaption {
+  font-size: 0.72em;
+  font-weight: 650;
+}
+.slide-equations .eq {
+  font-size: 1.12em;
+  overflow-wrap: anywhere;
+}
+.slide-equations small {
+  display: block;
+  font-size: 0.68em;
+}
+.slide-points {
+  display: grid;
+  gap: 0.7em;
+  margin: 0;
+  padding-left: 1.1em;
+}
+.slide-options {
+  display: grid;
+  gap: 0.6em;
+}
+.slide-options button {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.55em 0.8em;
+  border: 2px solid #55555f;
+  border-radius: 10px;
+  text-align: left;
+}
+.slide-options button:hover {
+  border-color: var(--purple);
+}
+.slide-options .is-correct {
+  border-color: #0b6b38;
+  background: #e2f6ea;
+}
+.slide-options .is-wrong {
+  border-color: #a3202d;
+  background: #fdeaea;
+}
+.slide-feedback {
+  font-size: 0.85em;
+}
+
+@media (max-width: 880px) {
+  .presentation-bar {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .presentation-title {
+    flex-basis: 100%;
+  }
+  .presentation-actions {
+    margin-left: auto;
+  }
+  .presentation-actions .button span {
+    display: none;
+  }
+  [data-presenting] [data-controls='open'] .studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson-slide {
+    align-content: start;
+    min-height: 0;
+  }
+}

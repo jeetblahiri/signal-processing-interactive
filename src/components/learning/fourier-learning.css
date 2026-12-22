@@ -25,6 +25,7 @@
   border-radius: 6px;
   color: #5e586b;
 }
+.lesson-stage .fourier-nav button[aria-pressed='true'],
 .fourier-nav button[aria-pressed='true'] {
   color: #fff;
   background: #443757;

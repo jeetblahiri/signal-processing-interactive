@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { lessons } from '../src/lib/curriculum/lessons.ts';
-import { theory, validateTheory, studioTheoryLesson } from '../src/lib/curriculum/theory.ts';
+import { theory, validateTheory } from '../src/lib/curriculum/theory.ts';
+import { monitorTheory } from '../src/lib/curriculum/theory-links.ts';
 import { glossary, searchGlossary, validateGlossary } from '../src/lib/curriculum/glossary.ts';
 
 test('every lesson has a complete concept primer, guided steps and well-formed questions', () => {
@@ -38,18 +39,18 @@ test('glossary entries link to real lessons and search matches terms and definit
 });
 
 test('Studio monitors link to the lesson that explains them', () => {
-  assert.equal(studioTheoryLesson('time', 'none', 'ct'), 'fundamentals');
-  assert.equal(studioTheoryLesson('time', 'none', 'dt'), 'representations');
-  assert.equal(studioTheoryLesson('time', 'measure', 'ct'), 'classification');
-  assert.equal(studioTheoryLesson('time', 'trace', 'dt'), 'systems');
-  assert.equal(studioTheoryLesson('frequency', 'none', 'ct'), 'dft');
-  assert.equal(studioTheoryLesson('frequency', 'spectrum', 'dt'), 'dft');
-  assert.equal(studioTheoryLesson('frequency', 'spectrogram', 'ct'), 'stft');
-  assert.equal(studioTheoryLesson('chain', 'none', 'dt'), 'transformations');
-  assert.equal(studioTheoryLesson('convolution', 'none', 'ct'), 'convolution-ct');
-  assert.equal(studioTheoryLesson('convolution', 'none', 'dt'), 'convolution-dt');
-  assert.equal(studioTheoryLesson('sampling', 'none', 'ct'), 'sampling');
+  assert.equal(monitorTheory('time', 'none', 'ct').lesson, 'fundamentals');
+  assert.equal(monitorTheory('time', 'none', 'dt').lesson, 'representations');
+  assert.equal(monitorTheory('time', 'measure', 'ct').lesson, 'classification');
+  assert.equal(monitorTheory('time', 'trace', 'dt').lesson, 'systems');
+  assert.equal(monitorTheory('frequency', 'none', 'ct').lesson, 'dft');
+  assert.equal(monitorTheory('frequency', 'spectrum', 'dt').lesson, 'dft');
+  assert.equal(monitorTheory('frequency', 'spectrogram', 'ct').lesson, 'stft');
+  assert.equal(monitorTheory('chain', 'none', 'dt').lesson, 'transformations');
+  assert.equal(monitorTheory('convolution', 'none', 'ct').lesson, 'convolution-ct');
+  assert.equal(monitorTheory('convolution', 'none', 'dt').lesson, 'convolution-dt');
+  assert.equal(monitorTheory('sampling', 'none', 'ct').lesson, 'sampling');
   const ids = new Set(lessons.map((l) => l.id));
   for (const m of ['time', 'frequency', 'chain', 'convolution', 'sampling'])
-    for (const d of ['ct', 'dt'] as const) assert.ok(ids.has(studioTheoryLesson(m, 'none', d)));
+    for (const d of ['ct', 'dt'] as const) assert.ok(ids.has(monitorTheory(m, 'none', d).lesson));
 });

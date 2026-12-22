@@ -23,7 +23,8 @@ export async function checkConvolution(page, shot) {
   const openLesson = async (id) => {
     await button(page.getByRole('navigation', { name: 'Main navigation' }), 'Learning lab').click();
     const group = page.locator('.module-list details').filter({ hasText: 'Systems and convolution' });
-    if (!(await group.evaluate((el) => el.open))) await group.locator('summary').click();
+    // Set rather than toggle: saved progress may open the group at the same moment.
+    await group.evaluate((el) => void (el.open = true));
     await button(
       group,
       id === 'convolution-ct' ? 'Continuous-time convolution' : 'Discrete-time convolution',

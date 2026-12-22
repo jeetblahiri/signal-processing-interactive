@@ -1,5 +1,12 @@
 'use client';
 import { type ReactNode, useMemo, useState } from 'react';
+import CodeMath from '../export/CodeMath';
+import {
+  equationPrograms,
+  studioPrograms,
+  systemPrograms,
+  type Programs,
+} from '../../lib/export/index.ts';
 import type { Domain, Experiment, Point } from '../../lib/signal-engine/types.ts';
 import type {
   Block,
@@ -21,6 +28,7 @@ import {
   systemNames,
   testProperty,
 } from '../../lib/systems/lti.ts';
+import { useLabSetting } from './LabScope';
 import { LessonChart } from './LessonChart';
 import ConvolutionWorkbench from '../visualizations/ConvolutionWorkbench';
 import {
@@ -156,13 +164,13 @@ function Slider({
   );
 }
 function Properties({ experiment }: { experiment: Experiment }) {
-  const [model, setModel] = useState<System>('average'),
-    [property, setProperty] = useState<Property>('linearity');
-  const [first, setFirst] = useState('triangle'),
-    [second, setSecond] = useState('sine');
-  const [a, setA] = useState(1),
-    [b, setB] = useState(0.5),
-    [d, setD] = useState(2);
+  const [model, setModel] = useLabSetting<System>('system', 'average'),
+    [property, setProperty] = useLabSetting<Property>('property', 'linearity');
+  const [first, setFirst] = useLabSetting('first', 'triangle'),
+    [second, setSecond] = useLabSetting('second', 'sine');
+  const [a, setA] = useLabSetting('a', 1),
+    [b, setB] = useLabSetting('b', 0.5),
+    [d, setD] = useLabSetting('d', 2);
   const x = useInput(experiment, 'dt', first),
     z = useInput(experiment, 'dt', second);
   const result = useMemo(
@@ -243,7 +251,19 @@ function Properties({ experiment }: { experiment: Experiment }) {
         The plotted comparison covers −12 ≤ n ≤ 12. A mismatch is a counterexample. The classification
         follows from the system equation for all inputs. Every system in this selector is deterministic.
       </p>
+      <LabCode title={'system ' + model} build={() => systemPrograms(experiment.nodes, first, model)} />
     </>
+  );
+}
+
+/** The lab's current computation as code. Built only while the panel is open. */
+function LabCode({ title, build }: { title: string; build: () => Programs }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="lab-code" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Code &amp; Math</summary>
+      {open && <CodeMath title={title} build={build} />}
+    </details>
   );
 }
 
@@ -270,9 +290,9 @@ function LessonWorkbench({
   initialPosition: number;
   load?: (exp: Experiment) => void;
 }) {
-  const [cursor, setCursor] = useState(initialPosition),
-    [mode, setMode] = useState<ConvolutionMode>('predict'),
-    [orientation, setOrientation] = useState<ConvolutionOrientation>('slide');
+  const [cursor, setCursor] = useLabSetting('position', initialPosition),
+    [mode, setMode] = useLabSetting<ConvolutionMode>('mode', 'predict'),
+    [orientation, setOrientation] = useLabSetting<ConvolutionOrientation>('orientation', 'slide');
   if (!graph.exp)
     return (
       <p className="lesson-note" role="alert">
@@ -308,14 +328,15 @@ function LessonWorkbench({
         : exploreContent && (
             <p className="lesson-note">Switch to Explore to compare the convolution identities.</p>
           )}
+      <LabCode title={exp.title} build={() => studioPrograms(exp, targetId)} />
     </>
   );
 }
 function ContinuousConvolution({ experiment, load }: ConvolutionProps) {
-  const [xKey, setX] = useState('rectangle'),
-    [hKey, setH] = useState('bipolar'),
-    [bounds, setBounds] = useState('2'),
-    [cells, setCells] = useState(120);
+  const [xKey, setX] = useLabSetting('x', 'rectangle'),
+    [hKey, setH] = useLabSetting('h', 'bipolar'),
+    [bounds, setBounds] = useLabSetting('bounds', '2'),
+    [cells, setCells] = useLabSetting('cells', 120);
   const graph = useMemo(
     () =>
       tryGraph(() => {
@@ -465,8 +486,8 @@ function SequenceEditor({
   );
 }
 function DiscreteConvolution({ experiment, load }: ConvolutionProps) {
-  const [x, setX] = useState<FiniteSequence>(defaultConvolutionSequences.x),
-    [h, setH] = useState<FiniteSequence>(defaultConvolutionSequences.h);
+  const [x, setX] = useLabSetting<FiniteSequence>('x', defaultConvolutionSequences.x),
+    [h, setH] = useLabSetting<FiniteSequence>('h', defaultConvolutionSequences.h);
   const graph = useMemo(() => tryGraph(() => dtConvolutionLesson(x, h)), [x, h]);
   return (
     <>
@@ -677,17 +698,17 @@ function EquationListen({ model, drive }: { model: EquationModel; drive: (x: num
 }
 
 function Equations({ experiment }: { experiment: Experiment }) {
-  const [domain, setDomain] = useState<Domain>('ct'),
-    [order, setOrder] = useState<1 | 2>(1),
-    [inputKey, setInput] = useState('step');
-  const [tau, setTau] = useState(1),
-    [omega, setOmega] = useState(3),
-    [zeta, setZeta] = useState(0.5);
-  const [a, setA] = useState(0.7),
-    [b, setB] = useState(0.3),
-    [y0, setY] = useState(0),
-    [v0, setV] = useState(0),
-    [fc, setFrequency] = useState(0.25);
+  const [domain, setDomain] = useLabSetting<Domain>('domain', 'ct'),
+    [order, setOrder] = useLabSetting<1 | 2>('order', 1),
+    [inputKey, setInput] = useLabSetting('input', 'step');
+  const [tau, setTau] = useLabSetting('tau', 1),
+    [omega, setOmega] = useLabSetting('omega', 3),
+    [zeta, setZeta] = useLabSetting('zeta', 0.5);
+  const [a, setA] = useLabSetting('a', 0.7),
+    [b, setB] = useLabSetting('b', 0.3),
+    [y0, setY] = useLabSetting('y0', 0),
+    [v0, setV] = useLabSetting('v0', 0),
+    [fc, setFrequency] = useLabSetting('probe', 0.25);
   const isDT = domain === 'dt',
     x = useInput(experiment, domain, inputKey);
   const model = useMemo<EquationModel>(
@@ -863,6 +884,10 @@ function Equations({ experiment }: { experiment: Experiment }) {
           ≥ 0, while the impulse-response chart uses the ideal unit impulse.
         </p>
       )}
+      <LabCode
+        title={isDT ? 'difference equation' : 'differential equation'}
+        build={() => equationPrograms(experiment.nodes, inputKey, model, y0, v0, fc)}
+      />
       <Network key={domain} input={input} dt={spacing} discrete={isDT} />
     </>
   );

@@ -80,7 +80,7 @@ test('every query word must match, and an empty query suggests commands and real
   assert.deepEqual(search(index, 'zzzz qqqq'), []);
   assert.deepEqual(search(index, 'spectrogram zzzz'), []);
   const defaults = search(index, '   ');
-  assert.equal(defaults.filter((r) => r.entry.kind === 'command').length, 7);
+  assert.equal(defaults.filter((r) => r.entry.kind === 'command').length, 9);
   assert.equal(defaults.filter((r) => r.entry.kind === 'example').length, 5);
   assert.ok(search(index, 'window', 5).length <= 5);
 });

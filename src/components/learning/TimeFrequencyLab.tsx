@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
+import { useLabSetting } from './LabScope';
 import { LessonChart } from './LessonChart';
 import { Heatmap } from '../studio/StudioFrequency';
 import { CursorLink } from '../visualizations/LinkedCursor';
@@ -47,12 +48,12 @@ const hz = (f: number) => readable(f, 3) + ' Hz';
  * spectrum. Every number comes from src/lib; this component only arranges them.
  */
 export default function TimeFrequencyLab() {
-  const [s, set] = useState<TfSettings>(defaultTfSettings);
-  const [compare, setCompare] = useState<TfLength | 0>(0);
-  const [truthShown, setTruthShown] = useState(true);
-  const [zoomed, setZoomed] = useState(true);
-  const [time, setTime] = useState(0.4);
-  const [freq, setFreq] = useState<number | null>(null);
+  const [s, set] = useLabSetting<TfSettings>('settings', defaultTfSettings);
+  const [compare, setCompare] = useLabSetting<TfLength | 0>('compare', 0);
+  const [truthShown, setTruthShown] = useLabSetting('truth', true);
+  const [zoomed, setZoomed] = useLabSetting('zoomed', true);
+  const [time, setTime] = useLabSetting('time', 0.4);
+  const [freq, setFreq] = useLabSetting<number | null>('frequency', null);
   const samples = useMemo(() => tfRecord(s.scenario), [s.scenario]);
   const map = useMemo(
     () => tfMap(samples, { window: s.window, length: s.length, overlap: s.overlap }),

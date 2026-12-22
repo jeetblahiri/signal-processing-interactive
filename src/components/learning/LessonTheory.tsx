@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { DeeperQuestion, LessonTheory } from '../../lib/curriculum/theory';
 import { stripSymbols, symbolTags } from '../../lib/curriculum/symbols';
+import { conceptAnchor } from '../../lib/curriculum/theory-links';
 import { MathText } from './MathText';
 import './lesson-theory.css';
 
@@ -21,8 +22,11 @@ export function TheoryPrimer({
   theory,
   open,
   onToggle,
+  highlight,
 }: {
   theory: LessonTheory;
+  /** Title of the concept a deep link asked for. */
+  highlight?: string;
   open: boolean;
   onToggle: () => void;
 }) {
@@ -56,8 +60,12 @@ export function TheoryPrimer({
         {open && (
           <div className="theory-body">
             <div className="concepts">
-              {theory.concepts.map((c) => (
-                <div className="concept" key={c.title}>
+              {theory.concepts.map((c, i) => (
+                <div
+                  className={'concept' + (c.title === highlight ? ' is-linked' : '')}
+                  id={conceptAnchor(i)}
+                  key={c.title}
+                >
                   <h4>{c.title}</h4>
                   <p>
                     <MathText text={c.body} />

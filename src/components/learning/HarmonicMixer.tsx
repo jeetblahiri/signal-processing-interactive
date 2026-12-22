@@ -13,6 +13,7 @@ import {
   type MixerHarmonic,
   type MixerPreset,
 } from '../../lib/transforms/harmonic-mixer.ts';
+import { useLabSetting } from './LabScope';
 import { LessonChart } from './LessonChart';
 import ListenControls from '../audio/ListenControls';
 import './harmonic-mixer.css';
@@ -21,10 +22,10 @@ const show = (v: number) => String(Number(v.toPrecision(4)));
 const pitchFactor = 110;
 
 export default function HarmonicMixer({ load }: { load: (exp: Experiment) => void }) {
-  const [preset, setPreset] = useState<MixerPreset | 'custom'>('square');
-  const [partials, setPartials] = useState(() => presetHarmonics('square'));
-  const [fundamental, setFundamental] = useState(1);
-  const [selected, setSelected] = useState(3);
+  const [preset, setPreset] = useLabSetting<MixerPreset | 'custom'>('preset', 'square');
+  const [partials, setPartials] = useLabSetting('partials', () => presetHarmonics('square'));
+  const [fundamental, setFundamental] = useLabSetting('fundamental', 1);
+  const [selected, setSelected] = useLabSetting('harmonic', 3);
   const [solo, setSolo] = useState<number | null>(null);
   const partial = partials[selected - 1];
   const active = useMemo(() => activeHarmonics(partials, solo), [partials, solo]);

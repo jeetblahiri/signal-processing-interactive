@@ -3,11 +3,17 @@ import { validateFrequencySettings, type FrequencySettings } from '../transforms
 import { validateSamplingSettings, type SamplingSettings } from '../transforms/sampling-lab.ts';
 
 import { examples, type ExampleId } from '../curriculum/studio-examples.ts';
+import { lessons } from '../curriculum/lessons.ts';
+import { isChallenge, type Challenge } from './challenge.ts';
 
 export type CursorPair = { a: number; b: number };
 export type ConvolutionOrientation = 'original' | 'flipped' | 'slide';
 export type StudioInstruments = {
   example?: ExampleId;
+  /** The lesson this workspace was opened from, for the link back. */
+  lesson?: string;
+  /** Instructor Challenge Mode: hidden parameters that a student predicts. */
+  challenge?: Challenge;
   monitor?: 'time' | 'frequency' | 'chain' | 'convolution' | 'sampling';
   sampling?: SamplingSettings;
   convolutionTarget?: string;
@@ -40,6 +46,8 @@ export function validateInstruments(value: unknown): void {
   if (
     !object(value) ||
     (value.example !== undefined && !examples.some((e) => e.id === value.example)) ||
+    (value.lesson !== undefined && !lessons.some((l) => l.id === value.lesson)) ||
+    (value.challenge !== undefined && !isChallenge(value.challenge)) ||
     (value.monitor !== undefined &&
       value.monitor !== 'time' &&
       value.monitor !== 'frequency' &&

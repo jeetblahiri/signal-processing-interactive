@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { ExternalLink } from 'lucide-react';
+import { useLabSetting } from './LabScope';
 import FoundationChains from './FoundationChains';
 import { equation, paramSpecs } from '../../lib/signal-engine/index';
 import type { Experiment, Domain, ParamSpec } from '../../lib/signal-engine/types';
@@ -33,7 +34,7 @@ export default function FoundationsLab({
 }
 
 function SignalFoundations({ lesson, load }: { lesson: string; load: (exp: Experiment) => void }) {
-  const [s, set] = useState(() => foundationDefaults(lesson));
+  const [s, set] = useLabSetting('settings', () => foundationDefaults(lesson));
   const [customView, setView] = useState<Experiment['view'] | null>(null);
   const base = useMemo(() => foundationExperiment(lesson, s), [lesson, s]);
   const exp = customView ? { ...base, view: customView } : base;

@@ -12,7 +12,8 @@ import {
   Headphones,
 } from 'lucide-react';
 import { lessons } from '../../lib/curriculum/lessons';
-import { studioTheoryLesson } from '../../lib/curriculum/theory';
+import { monitorTheory } from '../../lib/curriculum/theory-links';
+import { lessonTask } from '../../lib/workspace/lesson-workspaces';
 import './instruments.css';
 import Waveform from '../visualizations/Waveform';
 import StudioFrequency from './StudioFrequency';
@@ -44,7 +45,10 @@ type Props = {
   openWorkedChain: () => void;
   openFourierPractice: () => void;
   openSamplingLesson: () => void;
-  openTheory?: (lessonId: string) => void;
+  openTheory?: (lesson: string, section: 'lesson-theory', concept: string) => void;
+  openWorkspaceLesson?: (lesson: string) => void;
+  /** An open challenge: views that would print the hidden values are unavailable. */
+  locked?: boolean;
   suspended: boolean;
 };
 export default function Instruments({
@@ -59,6 +63,8 @@ export default function Instruments({
   openFourierPractice,
   openSamplingLesson,
   openTheory,
+  openWorkspaceLesson,
+  locked = false,
   suspended,
 }: Props) {
   const config = exp.instruments ?? {},
@@ -84,8 +90,11 @@ export default function Instruments({
       : monitor === 'frequency'
         ? (config.frequency?.mode ?? 'spectrum')
         : 'none';
-  const theoryId = studioTheoryLesson(monitor, theoryTool, domain),
-    theoryTitle = lessons.find((l) => l.id === theoryId)?.title;
+  const math = monitorTheory(monitor, theoryTool, domain),
+    mathLabel =
+      'Learn the math: ' + math.concept + ', in ' + lessons.find((l) => l.id === math.lesson)?.title;
+  const task = lessonTask(config.lesson),
+    lockedTitle = 'Available after you submit your prediction';
   function setCursor(which: 'a' | 'b', x: number) {
     if (!validCoordinate(x, domain)) return;
     onSettings({ ...config, cursors: { ...config.cursors, [domain]: { ...pair, [which]: x } } });
@@ -137,7 +146,8 @@ export default function Instruments({
           </button>
           <button
             aria-pressed={monitor === 'chain'}
-            title="Step through a transformation chain"
+            disabled={locked}
+            title={locked ? lockedTitle : 'Step through a transformation chain'}
             onClick={() => onSettings({ ...config, monitor: 'chain' })}
           >
             <Workflow size={15} />
@@ -145,6 +155,8 @@ export default function Instruments({
           </button>
           <button
             aria-pressed={monitor === 'convolution'}
+            disabled={locked}
+            title={locked ? lockedTitle : undefined}
             onClick={() => onSettings({ ...config, monitor: 'convolution' })}
           >
             <Combine size={15} />
@@ -152,7 +164,8 @@ export default function Instruments({
           </button>
           <button
             aria-pressed={monitor === 'sampling'}
-            title="Sample a continuous-time input and reconstruct it"
+            disabled={locked}
+            title={locked ? lockedTitle : 'Sample a continuous-time input and reconstruct it'}
             onClick={() => configureSampler(studioSamplingSettings(exp))}
           >
             <ScanLine size={15} />
@@ -165,7 +178,8 @@ export default function Instruments({
             Measure
           </button>
           <button
-            disabled={!node}
+            disabled={!node || locked}
+            title={locked ? lockedTitle : undefined}
             aria-pressed={monitor === 'time' && tool === 'trace'}
             onClick={() => activate('trace')}
           >
@@ -184,18 +198,33 @@ export default function Instruments({
           {openTheory && (
             <button
               className="theory-link"
-              title={'Learn the theory: ' + theoryTitle}
-              aria-label={'Learn the theory: ' + theoryTitle}
-              onClick={() => openTheory(theoryId)}
+              title={mathLabel}
+              aria-label={mathLabel}
+              onClick={() => openTheory(math.lesson, 'lesson-theory', math.concept)}
             >
               <GraduationCap size={15} />
-              Theory
+              Learn the math
             </button>
           )}
         </div>
       </div>
       {listening && node && (
         <StudioListen key={domain + ':' + node.id} exp={exp} node={node} speed={example?.listenSpeed} />
+      )}
+      {task && !locked && (
+        <details key={config.lesson} className="example-guide" open>
+          <summary>
+            <GraduationCap size={14} />
+            <span>From the lesson: {lessons.find((l) => l.id === config.lesson)?.title}</span>
+          </summary>
+          <p>{task}</p>
+          {openWorkspaceLesson && (
+            <button className="text-btn" onClick={() => openWorkspaceLesson(config.lesson!)}>
+              <BookOpen size={14} />
+              Back to the lesson
+            </button>
+          )}
+        </details>
       )}
       {(monitor === 'time' || monitor === 'frequency') && example && (
         <details key={example.id} className="example-guide">

@@ -16,6 +16,7 @@
 | Packaging | Next.js static export and offline HTML entry from the same source | Production build and end-to-end Chromium workflow |
 | Time–frequency workbench, real-world models and search | A time–frequency lesson with live window, length, overlap and dynamic-range controls over chirps, transients and close tones; vowel, ECG, EEG, FM chirp and room-response models; a quadratic chirp generator; a Cmd/Ctrl + K search across lessons, theory, glossary, signals and examples | Window figures against published values, resolution verdicts, preset physics (formants, 50 Hz hum, alpha/beta peaks, chirp ridges, RT60 decay), ranking fixtures and keyboard-driven DOM tests |
 | Listening and direct manipulation | Web Audio playback with A/B comparison in the Studio, harmonic mixer, sampling lab and equations lab; draggable poles and zeros with live phase and group delay; linked crosshairs across views; equation symbols that highlight plot features | Pitch, alias, filter-gain and group-delay fixtures; DOM tests with a fake audio context and keyboard pole dragging |
+| Teaching tools | Share links for the Studio and every lab, challenge links with hidden parameters, presentation mode with lesson slides, Python/MATLAB/LaTeX export, and links in both directions between concepts and Studio workspaces | Payload round trips and hostile input, grading fixtures, exported Python run against the engine, DOM tests of each workflow; MATLAB output has not been run in MATLAB |
 
 ## Scope for future development
 

@@ -20,6 +20,7 @@ import {
   type RationalSettings as Editor,
   type RationalSystem,
 } from '../../lib/transforms/rational-experiment';
+import { useLabSetting } from './LabScope';
 import { LessonChart } from './LessonChart';
 import PolePlane, { type PlaneRoot } from '../visualizations/PolePlane';
 import { CursorLink } from '../visualizations/LinkedCursor';
@@ -152,8 +153,10 @@ function Slider({
 }
 
 function ExperimentView({ lesson, domain }: { lesson: string; domain: Domain }) {
-  const [e, setE] = useState<Editor>(() => initialRationalSettings(domain, lesson === 'poles'));
-  const [probe, setProbe] = useState(0.5);
+  const [e, setE] = useLabSetting<Editor>('settings', () =>
+    initialRationalSettings(domain, lesson === 'poles'),
+  );
+  const [probe, setProbe] = useLabSetting('probe', 0.5);
   const ct = domain === 'ct',
     max = ct ? 2.5 : 1.8;
   const patch = (part: Partial<Editor>) => setE((old) => ({ ...old, ...part }));
@@ -424,7 +427,7 @@ function ExperimentView({ lesson, domain }: { lesson: string; domain: Domain }) 
 }
 
 export default function RationalLab({ lesson, experiment }: { lesson: string; experiment: Experiment }) {
-  const [chosen, setChosen] = useState<Domain>(experiment.domain);
+  const [chosen, setChosen] = useLabSetting<Domain>('domain', experiment.domain);
   const domain = lesson === 'poles' ? chosen : lesson === 'laplace' ? 'ct' : 'dt';
   return (
     <>

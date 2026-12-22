@@ -4,6 +4,7 @@ import { mkdtemp, readFile, mkdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { checkTeaching } from './test-teaching.mjs';
 import { checkTransformationChain } from './test-transformation-chain.mjs';
 import { checkSampling } from './test-sampling.mjs';
 import { checkFourier } from './test-fourier.mjs';
@@ -208,11 +209,13 @@ try {
   await checkConvolution(page, shot);
   await checkFourier(page, shot);
   await checkSampling(page, shot);
+  await checkTeaching(page);
   assert.deepEqual(faults, []);
+  console.log('PASS: share links, challenges, code export, theory links and presentation mode.');
   console.log('PASS: sampling predictions, Nyquist phase cancellation, measured spectra, reconstructed waveforms, Studio and lesson handoff, acquisition settings and mobile charts.');
   console.log('PASS: Fourier harmonic mixer, audio controls, Studio handoff, linked DFT bins, spectral comparisons, practice feedback, course credit and responsive charts.');
   console.log(
-    'PASS: desktop, tablet and phone layout, six-node workflow, comparisons, axes, point inspection, history, persistence, JSON and CSV downloads, import, DT stems, all 19 lesson screens and saved progress. New instruments verified with real cursor clicks, graph traces, comparison metrics, analysis evidence, FFT exports, rendered spectrograms, sample imports, restore, and mobile layout. Shared chain navigation, prediction/retry, editing, lesson handoff and reconstruction verified.',
+    'PASS: desktop, tablet and phone layout, six-node workflow, comparisons, axes, point inspection, history, persistence, JSON and CSV downloads, import, DT stems, all 20 lesson screens and saved progress. New instruments verified with real cursor clicks, graph traces, comparison metrics, analysis evidence, FFT exports, rendered spectrograms, sample imports, restore, and mobile layout. Shared chain navigation, prediction/retry, editing, lesson handoff and reconstruction verified.',
   );
   console.log('PASS: shared CT and DT convolution workbench, kernel reflection, pointer drag, signed predictions, source edits, lesson handoff and restored workspace.');
 } finally {

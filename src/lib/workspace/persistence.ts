@@ -1,6 +1,10 @@
 import { validateInstruments } from './instruments.ts';
+import { validateChallenge } from './challenge.ts';
 import { sample, validateGraph } from '../signal-engine/index.ts';
 import type { Experiment, SignalNode, Viewport } from '../signal-engine/types.ts';
+
+// Links extend the same validated format, so they are part of the persistence interface.
+export * from './share.ts';
 
 export type WorkspaceStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>;
 export type SavedExperiment = { id: string; title: string; updatedAt: string; error?: string };
@@ -76,6 +80,7 @@ export function validateExperiment(exp: Experiment): void {
     symbols.add(node.symbol);
   }
   validateGraph(exp.nodes);
+  validateChallenge(exp);
   if (
     exp.selected !== null &&
     !exp.nodes.some((node) => node.id === exp.selected && node.domain === exp.domain)

@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type PointerEvent } from '
 import type { Point } from '../../lib/signal-engine/types';
 import { linkedCoordinate, readable, ticks } from '../visualizations/viewport';
 import { useLinkedCursor } from '../visualizations/LinkedCursor';
+import { usePlotScale } from '../presentation/Presentation';
 import { symbolLabels } from '../../lib/curriculum/symbols';
 import { useFocusedSymbol } from './SymbolFocus';
 import './lesson-chart.css';
@@ -87,8 +88,9 @@ export function LessonChart({
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, []);
-  const W = size.width,
-    H = size.height;
+  const scale = usePlotScale(),
+    W = size.width / scale,
+    H = size.height / scale;
   const { xmin, xmax, ymin, ymax, integerStems } = useMemo(() => {
     let xl = Infinity,
       xh = -Infinity,

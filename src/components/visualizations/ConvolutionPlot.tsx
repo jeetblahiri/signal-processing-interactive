@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type PointerEvent } from 'react';
 import type { Point } from '../../lib/signal-engine/types.ts';
 import { linkedCoordinate, nearestIndex, readable, ticks } from './viewport.ts';
 import { useLinkedCursor } from './LinkedCursor';
+import { usePlotScale } from '../presentation/Presentation';
 import { useFocusedSymbol } from '../learning/SymbolFocus';
 import { symbolLabels } from '../../lib/curriculum/symbols';
 
@@ -121,7 +122,8 @@ export default function ConvolutionPlot({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  const W = width,
+  const scale = usePlotScale();
+  const W = Math.max(185, width / scale),
     H = slide ? 126 : 110;
   const left = 52,
     right = W - 17,

@@ -18,6 +18,9 @@ A version 1 experiment stores domain, viewport, selected node, graph order and p
 | Linked views | `src/components/visualizations/LinkedCursor.tsx`, `src/components/learning/SymbolFocus.tsx`, `src/lib/curriculum/symbols.ts` | Shared hover cursors between plots, and equation symbols that highlight plot features |
 | Time–frequency analysis | `src/lib/transforms/stft.ts`, `src/lib/curriculum/time-frequency.ts`, `src/components/learning/TimeFrequencyLab.tsx` | Windows, window metrics and the STFT shared by the Studio spectrogram and the lesson; the lesson's test signals and verdicts |
 | Knowledge search | `src/lib/curriculum/search.ts`, `src/components/studio/CommandPalette.tsx` | One index over lessons, theory, glossary, signals, examples and commands; ranking; the Cmd/Ctrl + K palette |
+| Sharing and challenges | `src/lib/workspace/share.ts`, `challenge.ts`, `src/lib/curriculum/lab-settings.ts`, `src/components/sharing/` | Link payloads and their validation; hidden parameters, grading and concealment; the schema for each lab's controls |
+| Code and equations | `src/lib/export/`, `src/components/export/` | Python, MATLAB and LaTeX programs for a graph node, its spectrum or spectrogram, and the lesson systems |
+| Presentation and deep links | `src/lib/curriculum/presentation.ts`, `theory-links.ts`, `src/lib/workspace/lesson-workspaces.ts`, `src/components/presentation/` | Slides and stepping rules; the concept behind each signal, operation and monitor; a Studio workspace for each lesson |
 
 ## Entry points
 
@@ -85,6 +88,28 @@ Theory strings tag symbols as `[[id:text]]`. `symbols.ts` parses tags and lists 
 ## Knowledge search
 
 `curriculum/search.ts` builds one index from `lessons.ts`, the concepts and equations in `theory.ts`, `glossary.ts`, `signal-guide.ts`, `studio-examples.ts` and a short list of app commands. Each entry carries an inline definition, an action label and a typed target: a lesson section, an example, a signal to add or a command. The ranking folds case, accents and dashes, requires every query word to match, prefers title over keyword, context and detail matches, tolerates one or two typing errors in title words and accepts run-together words. `CommandPalette.tsx` renders the index as an ARIA combobox and listbox. The Studio opens it with Cmd/Ctrl + K or the header search button and performs the chosen target. `Learning` takes a section and a request key, so a palette result can scroll to a section of the lesson that is already open.
+
+## Share links
+
+`workspace/share.ts` writes `#share=1z.` followed by base64url of raw-DEFLATE JSON, or `1j.` with plain JSON where the browser has no `CompressionStream`. The payload is `{ v: 1, kind: 'studio', experiment }` or `{ v: 1, kind: 'lab', lesson, settings, experiment? }`. A link is untrusted input. Decoding stops when the output passes the 2 MiB experiment limit, experiments go through the same `parseExperiment` as imported files, and `curriculum/lab-settings.ts` accepts only the settings each lab defines, within the ranges of its controls. The Studio reads the hash on load and on `hashchange`, clears it from the address bar and loads the experiment through undo history.
+
+A lab stores each shareable control with `useLabSetting(key, initial)` instead of `useState`. `LabScope` supplies the linked values once and collects the current ones. A new control needs an entry in `lab-settings.ts`; `tests/sharing-ui.test.mjs` shares and reopens every lab, so it fails when one is missing.
+
+## Challenges
+
+`instruments.challenge` names a target node, the hidden parameter keys, a prompt and a tolerance. It stays open until it holds `answers`. `concealChallenge` returns the version of an experiment that other views may use while it is open. The Studio does not render the equation, parameters, code, analysis or JSON export of an open challenge's target, and `studioPrograms` refuses to produce code for it. The hidden values are present in the link and in browser storage, so this is a teaching aid and not a security boundary.
+
+## Code export
+
+`export/graph.ts` orders a node's dependencies and `expressions.ts` holds the per-language expression for each generator and operation. `python.ts`, `matlab.ts` and `latex.ts` assemble programs, `plan.ts` resolves the record, window, transform size and hop from the Studio's own settings, and `systems.ts` covers the lesson systems. A new generator or operation needs an expression here; the export tests iterate over the generator catalog. The tests run the Python programs and compare their arrays with the engine when an interpreter with NumPy and SciPy is on the path, or at `PHASEFORM_PYTHON`, and skip that comparison otherwise.
+
+## Presentation mode
+
+`curriculum/presentation.ts` is a pure state machine: a key gives a step, and a step gives the next signal, stage, view or slide. The Studio sets `data-presenting` on the document element. `presentation.css` hides the chrome and enlarges the root font size, and the `PlotScale` context makes each plot lay out in a smaller coordinate space so its text, strokes and markers grow together. Lesson slides are built from the same theory, example and question data as the page, and the experiment slide is the mounted lab, so its state survives stepping.
+
+## Theory links
+
+`theory-links.ts` maps each generator, operation and monitor to a lesson and a concept title. `lesson-workspaces.ts` builds a Studio experiment for each lesson and records the lesson ID in `instruments.lesson`, which gives the Studio its task text and the way back. Tests check that every mapped concept exists and that every lesson workspace validates.
 
 ## Pole–zero plane
 

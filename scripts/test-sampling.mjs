@@ -24,6 +24,8 @@ export async function checkSampling(page, shot) {
   const peak = (bench) => result(bench).locator('.sw-results-summary > div').first().locator('strong');
   const rms = async (bench) => Number(await result(bench).locator('.sw-comparison strong').innerText());
   const save = async () => {
+    // The label can still describe the previous save until the autosave delay has passed.
+    await page.waitForTimeout(450);
     await page.getByText('Workspace autosaved', { exact: true }).waitFor();
     return page.evaluate(() => JSON.parse(localStorage.getItem('signal-studio:v1:draft')));
   };
@@ -42,7 +44,8 @@ export async function checkSampling(page, shot) {
   const group = page
     .locator('.module-list details')
     .filter({ has: page.locator('summary', { hasText: 'Sampling and modulation' }) });
-  if (!(await group.evaluate((el) => el.open))) await group.locator('summary').click();
+  // Set rather than toggle: saved progress may open the group at the same moment.
+  await group.evaluate((el) => void (el.open = true));
   await button(group, 'Sampling and reconstruction').click();
   await hidden(lab);
   assert.equal(await lab.getAttribute('data-rate'), '8');

@@ -4,6 +4,8 @@ Signal Studio is the entry point. Learning lab opens the current lesson and keep
 
 Key symbols in the theory are tagged so that pointing at them highlights the matching feature in the experiment. Write `[[id:text]]` in a theory string, for example `[[pole:pᵢ]]` or `[[kernel:h[n − k]]]`. The ids each lesson's experiment can show are listed in `src/lib/curriculum/symbols.ts`, and `tests/symbols.test.ts` rejects any other id. Seven lessons are tagged: amplitude, phase and frequency; both convolution lessons; differential and difference equations; the Laplace and Z-transforms; and poles, zeros and stability.
 
+Every lesson has a prepared Studio workspace, opened with **Experiment in Studio**, and a slide deck, opened with **Present**. Every Studio generator, operation and view links to one concept through **Learn the math**. When you rename a concept in `theory.ts`, update `theory-links.ts`; `tests/lesson-links.test.ts` reports any link that no longer resolves.
+
 ## Signal foundations
 
 | Lesson | Prerequisites | Experiment |

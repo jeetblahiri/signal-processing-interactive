@@ -148,7 +148,7 @@ test('the Studio Theory button opens the lesson for the active monitor, and the 
   const s = await session({ 'phaseform:welcome:v1': 'dismissed' });
   try {
     await s.click(s.button('Frequency'));
-    await s.click(s.aria('Learn the theory: DFT, FFT, and spectral leakage'));
+    await s.click(s.aria('Learn the math: Bins, in DFT, FFT, and spectral leakage'));
     assert.equal(s.d.querySelector('.lesson-heading h2').textContent, 'DFT, FFT, and spectral leakage');
     await s.click(s.button('Glossary'));
     await s.change(s.aria('Search the glossary'), 'nyquist');

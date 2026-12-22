@@ -12,6 +12,7 @@ import {
   seriesExperiment,
 } from '../../lib/transforms/spectral-experiments';
 import type { Complex, Component, FilterType, WindowType } from '../../lib/transforms/spectral';
+import { useLabSetting } from './LabScope';
 import { LessonChart } from './LessonChart';
 import { FourierProperties } from './FourierProperties';
 import SamplingWorkbench from '../visualizations/SamplingWorkbench';
@@ -131,14 +132,14 @@ function Manual({ values, change }: { values: number[]; change: (values: number[
 }
 const ylabel = (component: Component) => (component === 'Phase' ? 'Phase (rad)' : component);
 function Series({ experiment }: LabProps) {
-  const [domain, setDomain] = useState<Domain>('ct'),
-    [source, setSource] = useState('Square'),
-    [order, setOrder] = useState(5),
-    [size, setSize] = useState(16),
-    [period, setPeriod] = useState(2),
-    [selected, setSelected] = useState(1),
+  const [domain, setDomain] = useLabSetting<Domain>('domain', 'ct'),
+    [source, setSource] = useLabSetting('source', 'Square'),
+    [order, setOrder] = useLabSetting('order', 5),
+    [size, setSize] = useLabSetting('size', 16),
+    [period, setPeriod] = useLabSetting('period', 2),
+    [selected, setSelected] = useLabSetting('selected', 1),
     [auto, setAuto] = useState(false),
-    [component, setComponent] = useState<Component>('Magnitude');
+    [component, setComponent] = useLabSetting<Component>('component', 'Magnitude');
   const ct = domain === 'ct';
   const { span, limit, k, selectedK, bins, ck, spacing, original, sum, harmonic } = useMemo(
     () => seriesExperiment(experiment.nodes, { domain, source, order, size, period, selected }),
@@ -232,12 +233,12 @@ function Series({ experiment }: LabProps) {
 }
 
 function ContinuousSpectrum({ experiment }: LabProps) {
-  const [source, setSource] = useState('Gaussian'),
-    [width, setWidth] = useState(0.4),
-    [shift, setShift] = useState(0),
-    [half, setHalf] = useState(3),
-    [band, setBand] = useState(25),
-    [component, setComponent] = useState<Component>('Magnitude');
+  const [source, setSource] = useLabSetting('source', 'Gaussian'),
+    [width, setWidth] = useLabSetting('width', 0.4),
+    [shift, setShift] = useLabSetting('shift', 0),
+    [half, setHalf] = useLabSetting('half', 3),
+    [band, setBand] = useLabSetting('band', 25),
+    [component, setComponent] = useLabSetting<Component>('component', 'Magnitude');
   const rect = source === 'Rectangular pulse';
   const model = useMemo(
     () => continuousSpectrumExperiment(experiment.nodes, { source, width, shift, half, band }),
@@ -358,11 +359,11 @@ function ContinuousSpectrum({ experiment }: LabProps) {
 }
 
 function DiscreteSpectrum({ experiment }: LabProps) {
-  const [source, setSource] = useState('Manual sequence'),
-    [values, setValues] = useState([0.25, 0.5, 1, 0.5, 0.25]),
-    [start, setStart] = useState(-2),
-    [length, setLength] = useState(16),
-    [component, setComponent] = useState<Component>('Magnitude');
+  const [source, setSource] = useLabSetting('source', 'Manual sequence'),
+    [values, setValues] = useLabSetting('values', [0.25, 0.5, 1, 0.5, 0.25]),
+    [start, setStart] = useLabSetting('start', -2),
+    [length, setLength] = useLabSetting('length', 16),
+    [component, setComponent] = useLabSetting<Component>('component', 'Magnitude');
   const manual = source === 'Manual sequence';
   const model = useMemo(
     () => discreteSpectrumExperiment(experiment.nodes, { source, values, start, length }),
@@ -494,20 +495,20 @@ function Butterfly({ record }: { record: number[] }) {
 }
 
 function DftLab({ experiment }: LabProps) {
-  const [source, setSource] = useState('Test tone'),
-    [cycles, setCycles] = useState(3.5),
-    [length, setLength] = useState(32),
-    [padding, setPadding] = useState(1),
-    [win, setWin] = useState<WindowType>('rectangular'),
-    [method, setMethod] = useState('FFT'),
-    [component, setComponent] = useState<Component>('Magnitude'),
-    [values, setValues] = useState([1, 2, 1, 0, -1]);
+  const [source, setSource] = useLabSetting('source', 'Test tone'),
+    [cycles, setCycles] = useLabSetting('cycles', 3.5),
+    [length, setLength] = useLabSetting('length', 32),
+    [padding, setPadding] = useLabSetting('padding', 1),
+    [win, setWin] = useLabSetting<WindowType>('window', 'rectangular'),
+    [method, setMethod] = useLabSetting('method', 'FFT'),
+    [component, setComponent] = useLabSetting<Component>('component', 'Magnitude'),
+    [values, setValues] = useLabSetting('values', [1, 2, 1, 0, -1]);
   const [inspect, setInspect] = useState(false);
   const { original, windowed, bins, dense, n, spacing, error, padded } = useMemo(
     () => dftExperiment(experiment.nodes, { source, values, cycles, length, padding, win, method }),
     [experiment.nodes, source, values, cycles, length, padding, win, method],
   );
-  const [requestedBin, setBin] = useState(3);
+  const [requestedBin, setBin] = useLabSetting('bin', 3);
   const probeBin = Math.min(n - 1, requestedBin);
   const windowedSamples = useMemo(() => windowed.map((p) => p.y), [windowed]);
   return (
@@ -607,12 +608,12 @@ function DftLab({ experiment }: LabProps) {
 }
 
 function Response({ experiment }: LabProps) {
-  const [source, setSource] = useState('Test tone'),
-    [kind, setKind] = useState<FilterType>('lowpass'),
-    [cutoff, setCutoff] = useState(0.16),
-    [length, setLength] = useState(31),
-    [freq, setFreq] = useState(0.1),
-    [component, setComponent] = useState<Component>('Magnitude');
+  const [source, setSource] = useLabSetting('source', 'Test tone'),
+    [kind, setKind] = useLabSetting<FilterType>('kind', 'lowpass'),
+    [cutoff, setCutoff] = useLabSetting('cutoff', 0.16),
+    [length, setLength] = useLabSetting('length', 31),
+    [freq, setFreq] = useLabSetting('probe', 0.1),
+    [component, setComponent] = useLabSetting<Component>('component', 'Magnitude');
   const { bins, at, gain, phase, groupDelay, lower, upper, original, filtered } = useMemo(
     () => responseExperiment(experiment.nodes, { source, kind, length, cutoff, freq }),
     [experiment.nodes, source, kind, length, cutoff, freq],
@@ -698,7 +699,7 @@ function Response({ experiment }: LabProps) {
 }
 
 function SamplingLesson({ experiment, load, onPracticeAttempt }: SpectralProps) {
-  const [settings, setSettings] = useState(() => lessonSamplingSettings(experiment));
+  const [settings, setSettings] = useLabSetting('settings', () => lessonSamplingSettings(experiment));
   return (
     <>
       <SamplingWorkbench
@@ -719,12 +720,12 @@ function SamplingLesson({ experiment, load, onPracticeAttempt }: SpectralProps) 
 }
 
 function Modulation({ experiment }: LabProps) {
-  const [source, setSource] = useState('Single tone'),
-    [mode, setMode] = useState('Suppressed carrier'),
-    [freq, setFreq] = useState(2),
-    [carrier, setCarrier] = useState(8),
-    [amplitude, setAmplitude] = useState(1),
-    [depth, setDepth] = useState(0.5);
+  const [source, setSource] = useLabSetting('source', 'Single tone'),
+    [mode, setMode] = useLabSetting('mode', 'Suppressed carrier'),
+    [freq, setFreq] = useLabSetting('frequency', 2),
+    [carrier, setCarrier] = useLabSetting('carrier', 8),
+    [amplitude, setAmplitude] = useLabSetting('amplitude', 1),
+    [depth, setDepth] = useLabSetting('depth', 0.5);
   const { original, modulated, messageSpectrum, outputSpectrum, lower, upper } = useMemo(
     () => modulationExperiment(experiment.nodes, { source, mode, freq, carrier, amplitude, depth }),
     [experiment.nodes, source, mode, freq, carrier, amplitude, depth],
@@ -866,8 +867,8 @@ function FourierActivities({
 }: SpectralProps) {
   const choices = activities[lesson as keyof typeof activities];
   const first: FourierMode = startInPractice ? 'practice' : choices[0][0];
-  const [mode, setMode] = useState<FourierMode>(first);
-  const [visited, setVisited] = useState<FourierMode[]>([first]);
+  const [mode, setMode] = useLabSetting<FourierMode>('activity', first);
+  const [visited, setVisited] = useState<FourierMode[]>([mode]);
   const Lab = spectralLabs[lesson];
   return (
     <>

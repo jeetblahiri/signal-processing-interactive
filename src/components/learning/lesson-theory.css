@@ -609,3 +609,20 @@
   font-size: 0.76rem;
   color: var(--muted);
 }
+
+/* Deep links between the course and the Studio */
+.lesson-to-studio {
+  margin-top: 12px;
+}
+.learning-experiment > header .share-lab {
+  margin-left: auto;
+}
+.learning-experiment > header .explored-badge + .share-lab {
+  margin-left: 4px;
+}
+.course-article [id^='concept-'] {
+  scroll-margin-top: 74px;
+}
+.concept.is-linked {
+  box-shadow: 0 0 0 2px var(--purple);
+}

@@ -1,3 +1,4 @@
+import { useLabSetting } from './LabScope';
 import { useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import type { Domain, Experiment, Viewport } from '../../lib/signal-engine/types';
@@ -223,11 +224,11 @@ export default function FoundationChains({ lesson, load, current }: Props) {
       </label>
     </div>
   ) : null;
-  const [s, set] = useState(() => foundationDefaults(lesson));
+  const [s, set] = useLabSetting('settings', () => foundationDefaults(lesson));
   const [customView, setView] = useState<Viewport | null>(null),
     [stage, setStage] = useState<string>(),
     [mode, setMode] = useState<'predict' | 'explore'>('predict');
-  const [classificationView, setClassificationView] = useState<'chain' | 'measurements'>('chain');
+  const [classificationView, setClassificationView] = useLabSetting<'chain' | 'measurements'>('view', 'chain');
   const base = useMemo(() => foundationExperiment(lesson, s), [lesson, s]);
   const exp = useMemo(() => (customView ? { ...base, view: customView } : base), [base, customView]);
   const stageId = stage && exp.nodes.some((n) => n.id === stage) ? stage : defaultChainStage(exp);

@@ -142,3 +142,17 @@ The Studio spectrogram and the time–frequency lesson share `src/lib/transforms
 - **Group delay.** τ(ω) = −d∠H/dω, evaluated in closed form from the roots rather than by differencing. With e = jω and e′ = j in continuous time, or e = e^{jω} and e′ = j·e^{jω} in discrete time, τ(ω) = Σ_poles Im(e′/(e − p)) − Σ_zeros Im(e′/(e − q)). It is measured in seconds or samples and is undefined on a root, or when the region of convergence excludes the frequency axis. The discrete sum includes the zeros at the origin that make the transfer function proper.
 - **Linked cursors.** Plots that share an axis name share one hover coordinate. A discrete plot rounds it to the nearest integer, and a plot hides a shared cursor that falls outside its range. Clicking the spectrogram's record strip selects the frame whose centre is nearest. The shaded band covers that frame's samples, start through start + (L − 1)/rate. Clicking a spectrum selects bin round(f/Δf).
 - **Phase markers.** Hovering φ in the fundamentals lesson marks the shift of x(t) = A·sin(2πft + φ) or A·cos(2πft + φ). The phase is wrapped to (−180°, 180°], and the reference feature moves to t = −φ/(2πf), a rising zero crossing for a sine or a crest for a cosine.
+
+## Exported programs
+
+Python, MATLAB and LaTeX exports use the conventions above. Continuous signals are functions of t in seconds and discrete signals are functions of the integer index n; phases are converted from degrees where they are used. Jumps take the value at the discontinuity that the engine uses. Spectra use the negative-exponent FFT, the same window samples and the one-sided amplitude 2|X[k]|/Σw, with |X[k]|/Σw at DC and Nyquist. Spectrograms use the frame length, hop and transform size resolved in the Studio. Windowed operations use the node's own record and step.
+
+## Challenge grading
+
+A prediction is compared with the hidden values of the target signal.
+
+- **Tolerance.** A value is accepted when its error is at most the tolerance (2%, 5%, 10% or 20%; 5% by default) times the size of the true value, or one step of its slider if that is larger.
+- **Phase.** The error is the distance around the circle, and the tolerance is a fraction of 180°.
+- **Onset of a periodic wave.** The error is measured modulo the period, and the tolerance is a fraction of half a period.
+- **Discrete counts.** A sample index or count must be exact. A discrete pulse width or duty cycle is accepted when it draws the same samples.
+- **Equivalent descriptions.** Different parameters can draw the same signal: −A with φ + 180° for a sinusoid, the complementary duty cycle for an inverted square wave, or two tones in the other order. The prediction is graded against the equivalent description that matches it best.

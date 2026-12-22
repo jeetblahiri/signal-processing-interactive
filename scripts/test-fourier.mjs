@@ -29,7 +29,8 @@ export async function checkFourier(page, shot) {
       const group = page
         .locator('.module-list details')
         .filter({ has: page.locator('summary', { hasText: 'Fourier analysis' }) });
-      if (!(await group.evaluate((el) => el.open))) await group.locator('summary').click();
+      // Set rather than toggle: saved progress may open the group at the same moment.
+      await group.evaluate((el) => void (el.open = true));
       await b(group, title).click();
     }
     await page.getByRole('heading', { name: title, exact: true }).waitFor();
@@ -46,8 +47,8 @@ export async function checkFourier(page, shot) {
   assert.notEqual(Number(await phase.inputValue()), before);
   await b(mixer, 'Solo harmonic').click();
   await b(mixer, 'Hear mix').click();
-  await b(mixer, 'Stop audio').waitFor({ state: 'visible' });
-  await b(mixer, 'Stop audio').click();
+  await b(mixer, 'Stop').waitFor({ state: 'visible' });
+  await b(mixer, 'Stop').click();
   await b(lesson, 'Practice').click();
   const practice = lesson.getByRole('region', { name: 'Fourier practice' });
   const worked = practice.getByRole('region', { name: 'Worked solution' });

@@ -2,7 +2,7 @@
 
 **Live site: https://jeetblahiri.github.io/signal-processing-interactive/**
 
-Phaseform is an interactive signals and systems laboratory. Build signals, transform them, and watch their waveforms and spectra respond in real time. A 19-lesson guided course explains the theory behind every tool, from sinusoids to poles and zeros.
+Phaseform is an interactive signals and systems laboratory. Build signals, transform them, and watch their waveforms and spectra respond in real time. A 20-lesson guided course explains the theory behind every tool, from sinusoids to poles and zeros.
 
 You can also open **dist/index.html** in a modern browser after `npm run build`. That file contains the complete application and works offline. The first experiment, **Harmonic study**, overlays a 1 Hz sine wave and a 0.5 Hz cosine wave. Storage belongs to the browser and origin where you open the application. An exported JSON file is a portable copy.
 
@@ -77,6 +77,24 @@ Open **Studio → Sampling** to sample the selected continuous-time rack signal.
 3. Switch between sinc, straight-line interpolation, and a zero-order hold. Inspect where each curve meets the samples and how much it deviates between them. For a signal with several components, predict the strongest measured frequency bin.
 
 **Open this sampling experiment in Studio** carries the input, sampling rate and interpolation settings back to the rack. Saving or exporting the experiment keeps those settings.
+
+## Share a workspace or set a challenge
+
+**Share** in the Studio makes a link that reopens the workspace exactly as you see it. **Share this lab** does the same for the controls of a lesson's experiment. The workspace is packed into the part of the address after `#`, which browsers do not send to a server, so nothing is uploaded. Opening a link replaces the current workspace, and **Undo** brings it back.
+
+To set a prediction exercise, open **Share** and use **Instructor challenge**. Choose a signal, the parameters to hide, a question and a tolerance, then create the link. Students can use the waveform, the spectrum, the measurement cursors and Listen, but the equation, the code and every view that prints the hidden values stay locked. The values appear when they submit a prediction or ask for the answer, and they can overlay their prediction on the target. The answer travels inside the link in encoded form, not encrypted, so use challenges for practice rather than graded exams.
+
+## Present in class
+
+The projector button in the header, or **Alt + P** (**⌥P** on a Mac), starts presentation mode: black on white, black plots with larger labels and thicker traces, and no page chrome. In the Studio, ← and → step through the signals (or the stages of a chain) and ↑ and ↓ change the view. In a lesson, ← and → step through slides for the big idea, each concept, the key equations, the live experiment, the worked example, the question and the takeaways, and ↑ and ↓ change lesson. Page Up and Page Down work too, which is what most clickers send. **Esc** ends it.
+
+## Take the code and the equations
+
+The inspector's **Code & Math** tab writes the selected signal and its chain as Python (NumPy, SciPy and Matplotlib), MATLAB and LaTeX. With the frequency view open, the program computes the same windowed spectrum or spectrogram. The convolution, system-properties and equations lessons have the same panel for their current system. Copy the program or download it as a file.
+
+## Move between theory and experiment
+
+**Learn the math** in the Studio opens the exact concept behind the selected signal or view and marks it on the page. **Experiment in Studio** at the top of each lesson opens a workspace prepared for it, with a question to investigate and a link back.
 
 ## Try the instruments
 

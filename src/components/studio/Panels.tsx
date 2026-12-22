@@ -28,13 +28,15 @@ import { analyzeWithEvidence } from '../../lib/signal-engine/analysis';
 
 type RackProps = {
   predicting?: boolean;
+  /** The mystery signal of an open challenge, which cannot be removed or renamed. */
+  locked?: string;
   exp: Experiment;
   select: (id: string) => void;
   visible: (id: string) => void;
   rename: (id: string, name: string) => void;
   remove: (id: string) => void;
 };
-export function Rack({ exp, select, visible, rename, remove, predicting = false }: RackProps) {
+export function Rack({ exp, select, visible, rename, remove, predicting = false, locked }: RackProps) {
   const [menu, setMenu] = useState<string | null>(null),
     [editing, setEditing] = useState<SignalNode | null>(null),
     [name, setName] = useState('');
@@ -114,6 +116,7 @@ export function Rack({ exp, select, visible, rename, remove, predicting = false 
                   />
                   <div className="popover small">
                     <button
+                      disabled={n.id === locked}
                       onClick={() => {
                         setName(n.name);
                         setEditing(n);
@@ -124,6 +127,7 @@ export function Rack({ exp, select, visible, rename, remove, predicting = false 
                       Rename
                     </button>
                     <button
+                      disabled={n.id === locked}
                       onClick={() => {
                         setMenu(null);
                         remove(n.id);

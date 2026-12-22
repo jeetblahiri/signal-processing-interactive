@@ -27,7 +27,7 @@ export async function checkInstruments(page, temp, shot) {
   await page.getByLabel('Generator family').selectOption('All families');
 
   await b('Examples').click();
-  assert.equal(await page.locator('.example-card').count(), 6);
+  assert.equal(await page.locator('.example-card').count(), 11);
   await shot('examples-desktop');
   await b('Open Beating tones').click();
   await page.getByRole('region', { name: 'Cursor measurements' }).waitFor();
@@ -113,6 +113,10 @@ export async function checkInstruments(page, temp, shot) {
 
   await page.setViewportSize({ width: 1440, height: 960 });
   await example('Average a noisy sequence');
+  // The index field follows the opened example one render later.
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('.st-top input')].some((input) => input.value === '4'),
+  );
   assert.equal(await page.getByLabel('Sample index n', { exact: true }).inputValue(), '4');
   assert.equal(await page.locator('.st-steps table tbody tr').count(), 5);
   await shot('trace-desktop');

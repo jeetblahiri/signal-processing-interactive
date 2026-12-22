@@ -13,6 +13,8 @@ import {
   LibraryBig,
   Clock,
   PartyPopper,
+  Link2,
+  Presentation as PresentationIcon,
 } from 'lucide-react';
 import { lessons } from '../../lib/curriculum/lessons';
 import {
@@ -34,6 +36,15 @@ import { TheoryPrimer, GuidedSteps, Insights, DeeperQuestions, Takeaways } from 
 import { MathText } from './MathText';
 import { SymbolFocus } from './SymbolFocus';
 import { isPracticeLesson } from '../../lib/curriculum/fourier-practice';
+import type { LabSettings } from '../../lib/curriculum/lab-settings';
+import { conceptAnchor, findConcept } from '../../lib/curriculum/theory-links';
+import { lessonSlides, stepSlide, type Step } from '../../lib/curriculum/presentation';
+import { labShare, type Shared } from '../../lib/workspace/share';
+import { PresentationBar, usePresentationKeys } from '../presentation/Presentation';
+import LessonSlide from '../presentation/LessonSlide';
+import ShareLink from '../sharing/ShareLink';
+import { Modal } from '../studio/Modal';
+import { LabScope } from './LabScope';
 const groups = Array.from(new Set(lessons.map((l) => l.group)));
 const representations = [
   [
@@ -90,6 +101,12 @@ export default function Learning({
   initialActivity,
   initialLesson: requestedLesson,
   initialSection,
+  initialConcept,
+  initialSettings,
+  openWorkspace,
+  presenting = false,
+  startPresenting,
+  stopPresenting,
   requestKey = 0,
 }: {
   close: () => void;
@@ -99,6 +116,15 @@ export default function Learning({
   initialLesson?: string;
   /** Section to scroll to once the requested lesson is showing. */
   initialSection?: (typeof sections)[number][0];
+  /** A theory concept of the requested lesson to scroll to and highlight. */
+  initialConcept?: string;
+  /** Lab controls from a shared link, for the requested lesson only. */
+  initialSettings?: LabSettings;
+  /** Opens the Studio workspace prepared for a lesson. */
+  openWorkspace: (lesson: string) => void;
+  presenting?: boolean;
+  startPresenting: () => void;
+  stopPresenting: () => void;
   /** Changes with every navigation request, so asking for the open lesson again still scrolls. */
   requestKey?: number;
 }) {
@@ -120,7 +146,12 @@ export default function Learning({
     [steps, setSteps] = useState<Record<string, number[]>>({}),
     [theoryOpen, setTheoryOpen] = useState(true),
     [section, setSection] = useState<string>(sections[0][0]),
-    [pending, setPending] = useState<string | null>(null);
+    [pending, setPending] = useState<string | null>(null),
+    [slideIndex, setSlideIndex] = useState(0),
+    [sharing, setSharing] = useState<Shared | null>(null),
+    /** The request whose link settings and highlight the reader has moved on from. */
+    [spent, setSpent] = useState<number | null>(null);
+  const labSettings = useRef<LabSettings>({});
   const anchor = useRef<HTMLDivElement>(null);
   useEffect(() => {
     try {
@@ -157,17 +188,25 @@ export default function Learning({
     theory = lessonTheory(lesson.id),
     previous = lessons[i - 1],
     next = lessons[i + 1];
+  const requested = spent !== requestKey && lesson.id === initialLesson;
+  const slides = lessonSlides(lesson.id),
+    slide = slides[Math.min(slideIndex, slides.length - 1)],
+    onSlide = presenting && slide.kind !== 'experiment';
   const completed = Object.values(progress.records).filter((x) => x.completed).length;
   // Scroll to a requested section once the requested lesson has rendered.
   useEffect(() => {
     if (!ready || !pending || (initialLesson && lesson.id !== initialLesson)) return;
     if (pending === 'lesson-theory') setTheoryOpen(true);
-    const target = pending;
+    const k =
+      initialConcept && pending === 'lesson-theory'
+        ? findConcept({ lesson: lesson.id, concept: initialConcept })
+        : -1;
+    const target = k < 0 ? pending : conceptAnchor(k);
     setPending(null);
-    setSection(target);
+    setSection(pending);
     // Clearing `pending` re-runs this effect, so the scroll is not cancelled on cleanup.
     requestAnimationFrame(() => document.getElementById(target)?.scrollIntoView({ block: 'start' }));
-  }, [ready, pending, lesson.id, initialLesson]);
+  }, [ready, pending, lesson.id, initialLesson, initialConcept]);
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
     const targets = sections
@@ -193,8 +232,10 @@ export default function Learning({
       observer.disconnect();
       window.removeEventListener('scroll', atEnd);
     };
-  }, [lesson.id, theoryOpen]);
+  }, [lesson.id, theoryOpen, presenting]);
   function select(id: string) {
+    setSpent(requestKey);
+    setSlideIndex(0);
     setPracticeEntry(false);
     setAnswer(null);
     setMap(false);
@@ -204,6 +245,27 @@ export default function Learning({
     if (anchor.current && anchor.current.getBoundingClientRect().top < 0)
       anchor.current.scrollIntoView({ block: 'start' });
   }
+  // A presentation starts at the section the reader was in.
+  useEffect(() => {
+    if (!presenting) return;
+    const kind = (
+      {
+        'lesson-experiment': 'experiment',
+        'lesson-practice': 'example',
+        'lesson-check': 'question',
+        'lesson-summary': 'takeaways',
+      } as Record<string, string>
+    )[section];
+    setSlideIndex(Math.max(0, lessonSlides(lesson.id).findIndex((s) => s.kind === kind)));
+    // Only entering presentation mode moves the slide, not later lesson changes.
+  }, [presenting]);
+  const step = (s: Step) => {
+    const at = stepSlide({ lesson: lesson.id, slide: slideIndex }, s);
+    if (at.lesson !== lesson.id) select(at.lesson);
+    setSlideIndex(at.slide);
+    window.scrollTo?.({ top: 0 });
+  };
+  usePresentationKeys(presenting, step, stopPresenting);
   const jump = (id: string) => {
     setSection(id);
     document.getElementById(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
@@ -236,6 +298,15 @@ export default function Learning({
   const hint = answer !== null && answer !== lesson.correct ? theory?.checkHints[answer] : undefined;
   return (
     <main className="shell course-shell">
+      {presenting && (
+        <PresentationBar
+          title={lesson.title}
+          position={`Lesson ${i + 1} of ${lessons.length} · slide ${slideIndex + 1} of ${slides.length}`}
+          vertical="lesson"
+          step={step}
+          exit={stopPresenting}
+        />
+      )}
       <div className="course-header">
         <div>
           <div className="context-line">
@@ -246,6 +317,10 @@ export default function Learning({
           <p>Build the intuition, see the mathematics, test a prediction, then check your reasoning.</p>
         </div>
         <div className="course-header-actions">
+          <button className="button" onClick={startPresenting}>
+            <PresentationIcon size={16} />
+            Present
+          </button>
           <button className="button" onClick={() => setGlossary(true)}>
             <LibraryBig size={16} />
             Glossary
@@ -325,6 +400,7 @@ export default function Learning({
           </div>
         </aside>
         <article className="course-article" ref={anchor}>
+          {onSlide && <LessonSlide key={lesson.id + slideIndex} slide={slide} />}
           <div className="lesson-heading">
             <div className="lesson-meta">
               <div className="eyebrow">{lesson.group}</div>
@@ -375,6 +451,10 @@ export default function Learning({
                 ))}
               </div>
             )}
+            <button className="button lesson-to-studio" onClick={() => openWorkspace(lesson.id)}>
+              <PanelsTopLeft size={15} />
+              Experiment in Studio
+            </button>
           </div>
           <nav className="lesson-sections" aria-label="Lesson sections">
             {sections.map(([id, label], n) => (
@@ -390,14 +470,15 @@ export default function Learning({
             ))}
           </nav>
           <SymbolFocus key={lesson.id}>
-            {theory && (
+            {theory && !presenting && (
               <TheoryPrimer
                 theory={theory}
+                highlight={requested ? initialConcept : undefined}
                 open={theoryOpen}
                 onToggle={() => setTheoryOpen((o) => !o)}
               />
             )}
-            {isPracticeLesson(lesson.id) && (
+            {isPracticeLesson(lesson.id) && !presenting && (
               <details className="fourier-guide">
                 <summary>Which Fourier representation fits my signal?</summary>
                 <ul>
@@ -418,7 +499,13 @@ export default function Learning({
                 </ul>
               </details>
             )}
-            <section key={lesson.id} className="panel learning-experiment" id="lesson-experiment">
+            <section
+              // A link that arrives while its lesson is open starts the lab afresh.
+              key={lesson.id + ':' + (requested && initialSettings ? requestKey : '')}
+              className="panel learning-experiment"
+              id="lesson-experiment"
+              hidden={onSlide}
+            >
               <header>
                 <FlaskConical size={17} />
                 <h3>Interactive experiment</h3>
@@ -427,6 +514,16 @@ export default function Learning({
                     <Check size={13} /> Explored
                   </span>
                 )}
+                <button
+                  type="button"
+                  className="text-btn share-lab"
+                  onClick={() =>
+                    setSharing(labShare(lesson.id, structuredClone(labSettings.current), current))
+                  }
+                >
+                  <Link2 size={15} />
+                  Share this lab
+                </button>
               </header>
               {theory && (
                 <GuidedSteps
@@ -441,134 +538,143 @@ export default function Learning({
                 onPointerUpCapture={explore}
                 onKeyUpCapture={explore}
               >
-                {lesson.group === 'Signal foundations' ? (
-                  <FoundationsLab lesson={lesson.id} load={load} current={current} />
-                ) : lesson.group === 'Systems and convolution' ? (
-                  <SystemsLab lesson={lesson.id} experiment={current} load={load} />
-                ) : lesson.group === 'Complex transforms' ? (
-                  <RationalLab lesson={lesson.id} experiment={current} />
-                ) : (
-                  <SpectralLab
-                    lesson={lesson.id}
-                    experiment={current}
-                    load={load}
-                    startInPractice={practiceEntry}
-                    onPracticeAttempt={(independentCorrect) =>
-                      record((prev) => ({
-                        ...prev,
-                        explored: true,
-                        attempts: prev.attempts + 1,
-                        correct: prev.correct || independentCorrect,
-                      }))
-                    }
-                  />
-                )}
+                <LabScope
+                  initial={requested ? initialSettings : undefined}
+                  current={labSettings}
+                >
+                  {lesson.group === 'Signal foundations' ? (
+                    <FoundationsLab lesson={lesson.id} load={load} current={current} />
+                  ) : lesson.group === 'Systems and convolution' ? (
+                    <SystemsLab lesson={lesson.id} experiment={current} load={load} />
+                  ) : lesson.group === 'Complex transforms' ? (
+                    <RationalLab lesson={lesson.id} experiment={current} />
+                  ) : (
+                    <SpectralLab
+                      lesson={lesson.id}
+                      experiment={current}
+                      load={load}
+                      startInPractice={practiceEntry}
+                      onPracticeAttempt={(independentCorrect) =>
+                        record((prev) => ({
+                          ...prev,
+                          explored: true,
+                          attempts: prev.attempts + 1,
+                          correct: prev.correct || independentCorrect,
+                        }))
+                      }
+                    />
+                  )}
+                </LabScope>
               </div>
             </section>
           </SymbolFocus>
-          <div className="practice-grid" id="lesson-practice">
-            <section className="panel practice">
-              <div className="eyebrow">Worked example</div>
-              <p>
-                <MathText text={lesson.example} />
-              </p>
-            </section>
-            <section className="panel practice">
-              <div className="eyebrow">Lab challenge</div>
-              <p>
-                <MathText text={lesson.challenge} />
-              </p>
-            </section>
-          </div>
-          {theory && <Insights theory={theory} />}
-          <section className="panel quiz" id="lesson-check">
-            <div className="quiz-title">
-              <BookOpen size={17} />
-              <h3>Knowledge check</h3>
-            </div>
-            <p>
-              <MathText text={lesson.question} />
-            </p>
-            <div className="quiz-options">
-              {lesson.options.map((option, n) => (
-                <button
-                  aria-pressed={answer === n}
-                  className={
-                    answer === n ? (n === lesson.correct ? 'is-correct' : 'is-wrong') : undefined
-                  }
-                  key={option}
-                  onClick={() => respond(n)}
-                >
-                  {answer === n ? <CheckCircle2 size={15} /> : <Circle size={13} />} {option}
-                </button>
-              ))}
-            </div>
-            {answer !== null && (
-              <p className={'feedback ' + (answer === lesson.correct ? 'correct' : '')} role="status">
-                <MathText
-                  text={
-                    answer === lesson.correct
-                      ? 'Correct. ' + lesson.rationale
-                      : 'Not quite. ' + (hint || 'Revisit the theory above and try another answer.')
-                  }
-                />
-              </p>
-            )}
-            {theory && <DeeperQuestions key={lesson.id} questions={theory.deeper} />}
-          </section>
-          <section
-            className={'panel lesson-summary ' + (r.completed ? 'is-complete' : '')}
-            id="lesson-summary"
-          >
-            {theory && <Takeaways items={theory.takeaways} />}
-            <div className="completion">
-              <span>
-                {r.completed ? (
-                  <>
-                    <PartyPopper size={15} /> Lesson completed
-                  </>
-                ) : !r.explored ? (
-                  'Explore the lab before marking it complete.'
-                ) : !r.correct ? (
-                  lesson.id === 'sampling' ? (
-                    'Pass the knowledge check or predict an apparent frequency on your first try without a hint.'
-                  ) : isPracticeLesson(lesson.id) ? (
-                    'Pass the knowledge check or solve a Practice problem on your first try without a hint.'
-                  ) : (
-                    'Answer the knowledge check to complete this lesson.'
-                  )
-                ) : lesson.id === 'sampling' ? (
-                  'Sampling lesson check passed.'
-                ) : isPracticeLesson(lesson.id) ? (
-                  'Fourier lesson check passed.'
-                ) : (
-                  'Experiment explored and knowledge check passed.'
+          {!presenting && (
+            <>
+              <div className="practice-grid" id="lesson-practice">
+                <section className="panel practice">
+                  <div className="eyebrow">Worked example</div>
+                  <p>
+                    <MathText text={lesson.example} />
+                  </p>
+                </section>
+                <section className="panel practice">
+                  <div className="eyebrow">Lab challenge</div>
+                  <p>
+                    <MathText text={lesson.challenge} />
+                  </p>
+                </section>
+              </div>
+              {theory && <Insights theory={theory} />}
+              <section className="panel quiz" id="lesson-check">
+                <div className="quiz-title">
+                  <BookOpen size={17} />
+                  <h3>Knowledge check</h3>
+                </div>
+                <p>
+                  <MathText text={lesson.question} />
+                </p>
+                <div className="quiz-options">
+                  {lesson.options.map((option, n) => (
+                    <button
+                      aria-pressed={answer === n}
+                      className={
+                        answer === n ? (n === lesson.correct ? 'is-correct' : 'is-wrong') : undefined
+                      }
+                      key={option}
+                      onClick={() => respond(n)}
+                    >
+                      {answer === n ? <CheckCircle2 size={15} /> : <Circle size={13} />} {option}
+                    </button>
+                  ))}
+                </div>
+                {answer !== null && (
+                  <p className={'feedback ' + (answer === lesson.correct ? 'correct' : '')} role="status">
+                    <MathText
+                      text={
+                        answer === lesson.correct
+                          ? 'Correct. ' + lesson.rationale
+                          : 'Not quite. ' + (hint || 'Revisit the theory above and try another answer.')
+                      }
+                    />
+                  </p>
                 )}
-              </span>
-              {r.completed ? (
-                next ? (
-                  <button className="primary" onClick={() => select(next.id)}>
-                    Next: {next.title}
-                    <ChevronRight size={15} />
-                  </button>
-                ) : (
-                  <button className="button" onClick={close}>
-                    <PanelsTopLeft size={15} />
-                    Back to the Studio
-                  </button>
-                )
-              ) : (
-                <button
-                  className="primary"
-                  disabled={!r.explored || !r.correct}
-                  onClick={() => record((prev) => ({ ...prev, completed: true }))}
-                >
-                  <Check size={15} />
-                  Mark complete
-                </button>
-              )}
-            </div>
-          </section>
+                {theory && <DeeperQuestions key={lesson.id} questions={theory.deeper} />}
+              </section>
+              <section
+                className={'panel lesson-summary ' + (r.completed ? 'is-complete' : '')}
+                id="lesson-summary"
+              >
+                {theory && <Takeaways items={theory.takeaways} />}
+                <div className="completion">
+                  <span>
+                    {r.completed ? (
+                      <>
+                        <PartyPopper size={15} /> Lesson completed
+                      </>
+                    ) : !r.explored ? (
+                      'Explore the lab before marking it complete.'
+                    ) : !r.correct ? (
+                      lesson.id === 'sampling' ? (
+                        'Pass the knowledge check or predict an apparent frequency on your first try without a hint.'
+                      ) : isPracticeLesson(lesson.id) ? (
+                        'Pass the knowledge check or solve a Practice problem on your first try without a hint.'
+                      ) : (
+                        'Answer the knowledge check to complete this lesson.'
+                      )
+                    ) : lesson.id === 'sampling' ? (
+                      'Sampling lesson check passed.'
+                    ) : isPracticeLesson(lesson.id) ? (
+                      'Fourier lesson check passed.'
+                    ) : (
+                      'Experiment explored and knowledge check passed.'
+                    )}
+                  </span>
+                  {r.completed ? (
+                    next ? (
+                      <button className="primary" onClick={() => select(next.id)}>
+                        Next: {next.title}
+                        <ChevronRight size={15} />
+                      </button>
+                    ) : (
+                      <button className="button" onClick={close}>
+                        <PanelsTopLeft size={15} />
+                        Back to the Studio
+                      </button>
+                    )
+                  ) : (
+                    <button
+                      className="primary"
+                      disabled={!r.explored || !r.correct}
+                      onClick={() => record((prev) => ({ ...prev, completed: true }))}
+                    >
+                      <Check size={15} />
+                      Mark complete
+                    </button>
+                  )}
+                </div>
+              </section>
+            </>
+          )}
           {storageIssue && (
             <p className="lesson-note" role="status">
               Browser storage is unavailable. Progress is available during this visit.
@@ -585,6 +691,12 @@ export default function Learning({
         />
       )}
       {glossary && <Glossary close={() => setGlossary(false)} openLesson={select} />}
+      {sharing && (
+        <Modal title="Share this lab" onClose={() => setSharing(null)}>
+          <p>The link opens this lesson at its experiment, with the controls set as they are now.</p>
+          <ShareLink shared={sharing} label="Lab link" />
+        </Modal>
+      )}
     </main>
   );
 }
